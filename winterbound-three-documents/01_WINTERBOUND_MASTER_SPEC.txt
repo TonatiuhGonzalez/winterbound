@@ -1,0 +1,432 @@
+WINTERBOUND — DOCUMENTO PRINCIPAL DE ESPECIFICACIÓN Versión: 1.0 Estado:
+Borrador de características; decisiones no confirmadas marcadas
+expresamente. Propósito: Este es el documento de referencia principal
+del videojuego. Si una decisión de diseño o técnica cambia, se actualiza
+aquí. Los planes de fase y el registro de trabajo deben mantenerse
+alineados con este documento.
+
+============================================================ 1.
+PROPÓSITO Y REGLAS DE GESTIÓN DEL PROYECTO
+============================================================
+
+1.1 Documento fuente Este documento define qué videojuego se
+desarrollará y cuáles son sus características aprobadas. Claude Code
+debe consultarlo antes de implementar o modificar funcionalidades.
+
+1.2 Control de cambios - Los cambios de alcance, mecánicas, reglas,
+tecnologías o características se registran primero aquí. - Los
+documentos de fases organizan trabajo y backlog; no son una fuente
+independiente de decisiones de diseño. - Si un plan de fase contradice
+este documento, prevalece este documento. - No convertir propuestas,
+ejemplos o valores provisionales en requisitos confirmados. - Si falta
+una definición necesaria, preguntar al usuario. No inferir.
+
+1.3 Estado de las definiciones Cada elemento de este documento debe
+entenderse como uno de estos estados: - CONFIRMADO: expresamente
+indicado o aprobado por el usuario. - PROPUESTA PENDIENTE: sugerencia
+técnica o de diseño aún no aprobada. - POR DEFINIR: no existe una
+decisión suficiente.
+
+============================================================ 2.
+IDENTIDAD Y CONCEPTO DEL JUEGO
+============================================================
+
+Nombre del proyecto: - Winterbound (nombre provisional; confirmación del
+nombre comercial pendiente).
+
+Género: - Survival / Crafting.
+
+Concepto: - Videojuego de supervivencia en un entorno frío e invernal. -
+El mundo se representa mediante una cuadrícula de dimensiones no
+establecidas. - Cada casilla representa una ubicación o elemento del
+mundo. - El jugador explora, recolecta recursos, caza, fabrica objetos y
+construye refugios. - El tiempo es una mecánica central: las acciones
+consumen tiempo. - La noche introduce un riesgo de supervivencia
+asociado al frío y a la necesidad de calor. - El jugador puede encontrar
+supervivientes y asentamientos hostiles.
+
+Objetivo de experiencia: - La planificación del tiempo, la recolección,
+la preparación y la supervivencia deben ser decisiones importantes. - La
+experiencia es por turnos; no se ha definido todavía si todas las
+actividades, incluidos los combates, usan exactamente el mismo modelo de
+turnos.
+
+============================================================ 3.
+TECNOLOGÍA Y PRESENTACIÓN
+============================================================
+
+Lenguaje: - Rust. CONFIRMADO.
+
+Motor: - Bevy. CONFIRMADO. - No sustituir ni actualizar el motor sin
+consultar al usuario.
+
+Dimensión: - 2D. CONFIRMADO.
+
+Estilo visual: - Pixel art. CONFIRMADO.
+
+Cámara: - Top-down / vista desde arriba. CONFIRMADO.
+
+Movimiento: - Basado en cuadrícula. CONFIRMADO como concepto. -
+Direcciones permitidas: 4 direcciones (arriba/abajo/izquierda/derecha),
+sin movimiento diagonal. CONFIRMADO. - Teclas de movimiento en Web:
+únicamente las teclas de flecha. CONFIRMADO. - Animación de movimiento:
+deslizamiento suave (tween) entre casillas, durante la duración de la
+acción. CONFIRMADO. - Mapeo táctil para Android: POR DEFINIR (se
+definirá al llegar a esa fase).
+
+Arquitectura de entrada (input): - Se diseñará desde el inicio una capa
+de input abstracta (acciones, no teclas directas) para soportar
+teclado/ratón (Web) y entrada táctil (Android) sin rediseño posterior.
+CONFIRMADO como enfoque. - El mapeo concreto de teclas/gestos: POR
+DEFINIR.
+
+Tamaño de tile: - 16x16 píxeles. CONFIRMADO.
+
+Escalado de pantalla: - Escala entera fija (1x, 2x, 3x...) sobre el
+tile base, ajustando cuántas casillas se ven según el espacio
+disponible del dispositivo. CONFIRMADO como enfoque.
+
+Viewport: - Referencia de diseño de aproximadamente 15x9 casillas
+visibles en una ventana de escritorio típica (experiencia cercana/
+inmersiva). CONFIRMADO como referencia; la resolución final en píxeles
+depende de la escala entera elegida en tiempo de ejecución.
+
+Colisión (nivel conceptual): - Bloquean el movimiento a una casilla:
+terreno intransitable, estructuras construidas, y entidades (animales/
+NPC/enemigos) que ocupen esa casilla. CONFIRMADO como regla general. -
+El catálogo específico de tipos de terreno intransitable se define en
+Fase 2 (Mundo y exploración).
+
+Plataformas objetivo: - Web. CONFIRMADO como plataforma inicial. -
+Android. CONFIRMADO como plataforma futura; no se implementa en la fase
+inicial. - No se confirmaron plataformas de escritorio (Windows/Linux/
+macOS) como objetivo de distribución.
+
+Herramientas de desarrollo: - Claude Code se utilizará como herramienta
+principal de asistencia para programación. - El usuario conserva la
+autoridad sobre decisiones de diseño y arquitectura. - Toolchain de
+Rust en Windows: MSVC. CONFIRMADO. - Versión de Rust: canal stable sin
+fijar (actualizado vía rustup). CONFIRMADO.
+
+Audio: - No se incluye audio (música ni efectos de sonido) en el
+alcance actual del proyecto. CONFIRMADO. Puede reconsiderarse más
+adelante si el usuario lo aprueba explícitamente.
+
+Idiomas: - El juego se desarrolla con soporte para español e inglés.
+CONFIRMADO. - El enfoque de localización (archivos de texto,
+selección de idioma, etc.): POR DEFINIR. - Accesibilidad y otras
+opciones (controles remapeables, tamaño de texto, etc.): POR DEFINIR.
+
+============================================================ 4. MUNDO Y
+EXPLORACIÓN ============================================================
+
+-   El entorno es frío y permanece en invierno. CONFIRMADO.
+-   No habrá estaciones del año. CONFIRMADO.
+-   El mundo se representa como una cuadrícula. CONFIRMADO.
+-   Generación del mundo: procedural con semilla, con dimensiones
+    finitas (no infinito, sin sistema de chunks). CONFIRMADO. -
+    Dimensiones: mapa grande, de referencia aproximada 600x600 casillas
+    o más. CONFIRMADO como orden de magnitud; el valor exacto final
+    queda sujeto a ajuste técnico durante la implementación de la
+    generación procedural.
+-   El jugador puede explorar y descubrir recursos, animales, personas y
+    asentamientos.
+-   Simulación de entidades: los animales, NPC y enemigos no se mueven
+    ni actúan mientras el jugador no esté cerca de ellos. CONFIRMADO
+    como regla general. - La distancia/rango exacto que define "cerca":
+    POR DEFINIR.
+-   Niebla de guerra: el terreno que el jugador ya exploró queda
+    revelado permanentemente en el mapa, incluso si se aleja.
+    CONFIRMADO. - Las entidades (animales/NPC/enemigos) solo son
+    visibles cuando el jugador está dentro de su rango de cercanía,
+    independientemente de que esa zona de terreno ya esté revelada.
+    CONFIRMADO. - El rango exacto de visibilidad de entidades: POR
+    DEFINIR (puede coincidir o no con el rango de activación de
+    simulación, a confirmar).
+-   Rango de activación de simulación de entidades: mayor al viewport
+    visible, de forma que las entidades se activen antes de entrar en
+    pantalla ("simulación anticipada"). CONFIRMADO como criterio. - El
+    valor numérico exacto de ese margen (en casillas): POR DEFINIR.
+-   Persistencia de cambios: los cambios realizados por el jugador en el
+    mundo (recolección de recursos, construcciones, etc.) son
+    permanentes; los recursos no se regeneran con el tiempo salvo que se
+    apruebe lo contrario más adelante. CONFIRMADO.
+-   Tipos de terreno/biomas iniciales: llanura nevada, bosque nevado, y
+    agua helada/lago congelado. CONFIRMADO como catálogo inicial. No
+    incluye montaña/roca como bioma. - Agua helada/lago congelado:
+    transitable con riesgo (el riesgo concreto, p. ej. que el hielo se
+    rompa, queda POR DEFINIR). CONFIRMADO que es transitable con
+    riesgo. - Distribución de recursos dentro de cada bioma: POR
+    DEFINIR.
+
+============================================================ 5. TIEMPO Y
+CICLO DÍA/NOCHE
+============================================================
+
+-   El juego funciona por turnos/acciones.
+-   Cada acción consume una cantidad de tiempo.
+-   Moverse una casilla representa 10 minutos de tiempo de juego.
+    CONFIRMADO como valor definitivo.
+-   El día tiene 24 horas.
+-   Se contemplan 12 horas de día y 12 horas de noche.
+-   Horario: Día de 06:00 a 18:00, Noche de 18:00 a 06:00. CONFIRMADO.
+-   Duración de cada acción distinta al movimiento (recolectar,
+    fabricar, construir, etc.): POR DEFINIR individualmente.
+-   El tiempo requerido para fabricar o construir debe formar parte del
+    coste de esa actividad.
+-   El tiempo del juego NO avanza mientras el jugador tiene abierto un
+    menú, el inventario o un diálogo; solo avanza con acciones que
+    ocurren en el mundo. CONFIRMADO.
+-   Los NPC, animales y enemigos que estén dentro de su rango de
+    simulación (ver sección 4) actúan/avanzan en cada acción que
+    consume tiempo del jugador. CONFIRMADO.
+-   Dormir permite al jugador elegir cuántas horas desea dormir.
+    CONFIRMADO.
+-   Durante el sueño debe avanzar el tiempo del juego; los efectos
+    concretos que se procesan durante ese periodo (salud, hambre,
+    temperatura, etc. — ver sección 6) deben especificarse al diseñar
+    el sistema de supervivencia en Fase 5.
+
+Reglas pendientes: - Si las acciones largas se pueden interrumpir. -
+Cómo se resuelven eventos que ocurren a mitad de una acción larga.
+
+============================================================ 6.
+SUPERVIVENCIA DEL JUGADOR
+============================================================
+
+Características confirmadas: - El entorno frío representa un peligro. -
+Al llegar la noche, permanecer sin protección/calor puede provocar
+pérdida de vida. - Se necesita una fuente de calor para sobrevivir en
+condiciones de frío. - La supervivencia requiere administrar y consumir
+recursos. - La muerte es permanente (permadeath). Si el personaje muere,
+pierde la partida. CONFIRMADO.
+
+Necesidades del jugador: - Salud, frío/temperatura, hambre y
+energía/estamina. CONFIRMADO como conjunto de necesidades. - Sed NO se
+añade como necesidad; sigue siendo únicamente un ejemplo no aprobado. -
+No añadir más necesidades adicionales sin aprobación.
+
+Modelo de salud: - Puntos numéricos (ej. escala tipo 0-100). CONFIRMADO
+como modelo. - El valor máximo exacto y las reglas de daño detalladas:
+POR DEFINIR.
+
+Modelo de temperatura corporal: - Existe un valor de temperatura
+corporal independiente de la salud, que sube y baja según la exposición
+al frío y el acceso a fuentes de calor. CONFIRMADO. - Cuando la
+temperatura corporal cae por debajo de un umbral, empieza a dañar la
+salud de forma gradual. CONFIRMADO (combina con la regla de pérdida
+gradual, no por umbral súbito, indicada abajo). - El rango de valores,
+el umbral exacto de daño, y la tasa de subida/bajada de temperatura:
+POR DEFINIR.
+
+Pérdida de salud por frío: - Una vez por debajo del umbral de
+temperatura, la pérdida de salud es gradual mientras dure la exposición
+(no un golpe único por umbral). CONFIRMADO. - La tasa exacta de pérdida
+por unidad de tiempo: POR DEFINIR.
+
+Efecto de ropa, refugios y fuentes de calor: - Mitigan el frío,
+reduciendo el ritmo de pérdida de salud, sin necesariamente eliminar el
+riesgo por completo. CONFIRMADO como enfoque. - La magnitud exacta de
+mitigación de cada prenda/estructura: POR DEFINIR.
+
+Recuperación de salud: - La salud se recupera de forma pasiva con el
+paso del tiempo, y también al dormir. CONFIRMADO (ambos medios
+aplican). - Si existen condiciones adicionales para la recuperación
+pasiva (p. ej. no estar en frío, tener hambre satisfecha) y las tasas
+exactas: POR DEFINIR. - Si la comida u objetos curativos también
+recuperan salud directamente: POR DEFINIR (no asumir que sí sin
+aprobación).
+
+Sistemas/valores que siguen POR DEFINIR: - Atributos exactos del
+jugador (más allá de las necesidades ya confirmadas). - Valor máximo de
+salud y reglas de daño detalladas. - Rango de valores y umbral exacto
+del modelo de temperatura corporal. - Reglas de hambre y energía: tasas
+de consumo, qué pasa al llegar a cero, cómo se recuperan. - Velocidad y
+tasa exacta de pérdida de salud por frío. - Magnitud exacta de
+mitigación de ropa/refugios/fuentes de calor. - Condiciones y tasas
+exactas de recuperación pasiva de salud. - Si la comida/objetos
+curativos recuperan salud directamente.
+
+============================================================ 7. RECURSOS
+============================================================
+
+Catálogo inicial de recursos: - Madera. - Piedra. - Bayas. -
+Carne/alimento obtenido mediante caza. - Pieles/cuero, obtenidas como
+subproducto de la caza (distinto de la carne). CONFIRMADO. - Carbón,
+mencionado como combustible nocturno (ver más abajo); su origen exacto
+(si se obtiene directamente o se fabrica a partir de madera) queda POR
+DEFINIR. - Otros recursos pueden definirse posteriormente.
+
+Acciones asociadas: - Recolectar madera. - Recolectar piedra. -
+Recolectar bayas. - Cazar animales (produce carne y pieles/cuero). -
+Utilizar recursos para fabricar objetos y construir refugios. -
+Utilizar recursos para atender necesidades durante la noche.
+
+Inventario: - Límite por peso/capacidad total (no por número de
+slots). CONFIRMADO. - Los recursos se apilan (varias unidades del
+mismo tipo cuentan como una sola entrada hasta un máximo por pila).
+CONFIRMADO. - El valor exacto del límite de peso y el tamaño máximo de
+pila: POR DEFINIR.
+
+Combustible nocturno: - Tanto la madera como el carbón sirven como
+combustible para generar calor durante la noche. CONFIRMADO. - La
+piedra NO se trata como combustible. - Proporción de consumo de cada
+combustible por hora/noche, y si uno es más eficiente que otro: POR
+DEFINIR.
+
+Pendiente de definición: - Cantidad por nodo y frecuencia de
+reaparición de cada recurso. - Procesamiento de alimentos. - Origen
+exacto del carbón (recolectado vs. fabricado). - En qué biomas aparecen
+exactamente las rocas de piedra y con qué frecuencia (la piedra se
+obtiene de rocas/afloramientos dispersos dentro de los biomas
+existentes, sin bioma de montaña dedicado — CONFIRMADO como enfoque en
+Fase 2).
+
+============================================================ 8.
+HERRAMIENTAS, CRAFTING Y CONSTRUCCIÓN
+============================================================
+
+Catálogo inicial de objetos fabricables: - Hacha. - Pico. - Arco. -
+Flechas. - Choza/refugio. - Fuente de calor/fogata. CONFIRMADO como
+catálogo inicial (ya no son solo ejemplos).
+
+Reglas confirmadas: - Se pueden fabricar objetos. - Fabricar requiere
+recursos. - Fabricar requiere tiempo. - Se pueden construir
+refugios/chozas. - La fabricación y construcción deben consumir tiempo
+de juego.
+
+Ubicación del crafting: - Modelo mixto: recetas básicas se pueden
+fabricar desde un menú en cualquier lugar; recetas avanzadas requieren
+estar cerca de una estación de trabajo específica. CONFIRMADO. - Qué
+recetas son básicas vs. avanzadas, y qué estaciones existen: POR
+DEFINIR.
+
+Cola y cancelación: - Fabricar es una acción bloqueante, una a la vez;
+no se pueden encolar varias fabricaciones. CONFIRMADO. - Una
+fabricación iniciada no se puede cancelar; debe completarse.
+CONFIRMADO.
+
+POR DEFINIR: - Recetas y cantidades de materiales exactas. - Duración
+de cada receta. - Qué recetas son básicas (sin estación) vs. avanzadas
+(con estación), y catálogo de estaciones de trabajo. - Lista de
+estructuras adicionales (más allá de choza y fogata) y sus efectos.
+
+Los valores numéricos usados en conversaciones anteriores son ejemplos,
+no requisitos aprobados.
+
+============================================================ 9.
+ANIMALES, CAZA Y COMBATE
+============================================================
+
+-   El jugador puede cazar animales. CONFIRMADO.
+-   Se pueden obtener recursos mediante la caza.
+-   El arco y las flechas se mencionaron como objetos fabricables.
+-   Caza y combate (contra animales agresivos o enemigos) usan el mismo
+    sistema; solo cambian las estadísticas del objetivo. CONFIRMADO.
+-   Sistema de combate: resolución directa por acción. Atacar es una
+    acción más que consume tiempo (como moverse o recolectar); se
+    compara daño vs. vida/defensa en el momento de la acción, sin un
+    subsistema de turnos/iniciativa separado del resto del juego.
+    CONFIRMADO.
+-   Catálogo inicial de especies: al menos una presa pacífica (tipo
+    liebre/reno) que huye al ser detectada, y un depredador agresivo
+    (tipo lobo) que puede atacar al jugador. CONFIRMADO como categorías
+    iniciales; especies concretas, estadísticas, reproducción y
+    distribución en el mapa: POR DEFINIR.
+-   Daño, alcance y defensa exactos (valores numéricos): POR DEFINIR.
+
+============================================================ 10.
+PERSONAJES NO JUGADORES (NPC) Y ASENTAMIENTOS
+============================================================
+
+Supervivientes: - El jugador puede encontrar personas perdidas que
+puedan ayudarle. - El jugador asigna tareas individuales a los NPC.
+CONFIRMADO. - Reclutamiento: requiere una acción/condición del jugador
+(no es automático al encontrarlos); la condición exacta (ofrecer
+recursos, diálogo, etc.) queda POR DEFINIR. - Catálogo inicial de
+tareas asignables: recolectar recursos, vigilancia/defensa, y caza.
+CONFIRMADO como categorías iniciales. - Habilidades, productividad y
+límites de cada tarea: POR DEFINIR.
+
+Necesidades de NPC: - Los NPC reclutados consumen comida y necesitan
+calor, igual que el jugador. CONFIRMADO. - Tasas de consumo y cómo se
+simulan exactamente: POR DEFINIR.
+
+Asentamientos: - El jugador puede encontrar aldeas de personajes
+enemigos. CONFIRMADO. - Los asentamientos enemigos son exclusivamente
+hostiles; no hay comercio ni diplomacia con ellos. CONFIRMADO. -
+Tamaño, comportamiento y generación: POR DEFINIR.
+
+============================================================ 11. MUERTE,
+PARTIDA Y GUARDADO
+============================================================
+
+-   Muerte permanente. CONFIRMADO.
+-   La partida termina cuando el personaje muere.
+-   Al morir, el archivo de guardado se conserva pero queda marcado
+    como partida terminada: no se puede continuar jugando desde él
+    (hay que iniciar una partida nueva aparte). CONFIRMADO. - No se
+    borra físicamente el archivo de guardado al morir.
+-   Múltiples slots de guardado: el jugador puede mantener varias
+    partidas guardadas en paralelo y elegir cuál continuar. CONFIRMADO.
+-   Flujo de Game Over: al morir se muestra una pantalla de
+    resumen/estadísticas de la partida, y después se regresa al menú
+    principal. CONFIRMADO. - El contenido exacto del resumen (qué
+    estadísticas mostrar): POR DEFINIR.
+-   Formato de guardado y política de copias de seguridad: POR DEFINIR.
+
+============================================================ 12.
+CARACTERÍSTICAS NO CONFIRMADAS / DECISIONES PENDIENTES
+============================================================
+
+Esta lista se mantiene sincronizada con el detalle de "POR DEFINIR" de
+cada sección; en caso de duda, prevalece el detalle de la sección
+correspondiente sobre este resumen.
+
+Las siguientes decisiones deben consultarse antes de implementarse:
+1. Nombre definitivo del juego (dejado pendiente a propósito). 2.
+Mapeo táctil de controles para Android (fase futura). 3. Valor exacto
+de las dimensiones del mundo (orden de magnitud ~600x600+ ya
+confirmado). 4. Valor exacto de los rangos de activación de simulación
+y de visibilidad de entidades. 5. Riesgo concreto de cruzar agua
+helada. 6. En qué biomas aparecen las rocas de piedra y con qué
+frecuencia. 7. Distribución del resto de recursos dentro de cada bioma.
+8. Duración de cada acción individual distinta al movimiento (ya
+confirmado en 10 min/casilla); si las acciones largas se pueden
+interrumpir; cómo se resuelven eventos a mitad de una acción larga. 9.
+Valor máximo de salud y reglas de daño detalladas. 10. Rango de
+valores y umbral exacto del modelo de temperatura corporal. 11. Tasas
+exactas de pérdida/consumo (frío, hambre, energía) y de recuperación
+pasiva de salud. 12. Magnitud exacta de mitigación de ropa/refugios/
+fuentes de calor. 13. Si la comida/objetos curativos recuperan salud
+directamente. 14. Cantidad por nodo y frecuencia de reaparición de
+recursos; procesamiento de alimentos; origen exacto del carbón; peso
+máximo de inventario y tamaño de pila. 15. Recetas, cantidades y
+duraciones de crafting; qué recetas son básicas vs. avanzadas y
+catálogo de estaciones; estructuras adicionales más allá de choza/
+fogata. 16. Especies concretas de animales, estadísticas, reproducción
+y distribución; valores exactos de daño/alcance/defensa. 17. Condición
+exacta de reclutamiento de supervivientes; habilidades/productividad/
+límites de tareas de NPC; tasas de consumo de NPC; tamaño/
+comportamiento/generación de asentamientos enemigos. 18. Contenido
+exacto de la pantalla de resumen de Game Over; formato de guardado y
+política de copias de seguridad. 19. Enfoque de localización (ES/EN) y
+accesibilidad/otras opciones. 20. Distribución/publicación específica
+del juego (tiendas, requisitos de Android, etc. — las plataformas en
+sí ya están definidas en la sección 3).
+
+============================================================ 13.
+INSTRUCCIÓN FINAL PARA CLAUDE CODE
+============================================================
+
+Este documento es la fuente principal de verdad del proyecto.
+
+Antes de implementar una característica: - Consultar este documento. -
+Verificar que la característica esté CONFIRMADA. - Si está marcada
+PROPUESTA PENDIENTE o POR DEFINIR, preguntar al usuario. - No convertir
+ejemplos o sugerencias anteriores en requisitos. - Si el usuario aprueba
+un cambio, actualizar este documento primero. - Después, ajustar el plan
+de fases si el cambio afecta el trabajo pendiente.
+
+Los planes de fase son backlog operativo, no documentos alternativos de
+diseño.

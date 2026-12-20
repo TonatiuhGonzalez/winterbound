@@ -1,0 +1,206 @@
+WINTERBOUND — PLAN GENERAL DE FASES Versión: 1.0 Propósito: Organizar el
+trabajo en fases y mantener un backlog de tareas. Este documento no
+define ni aprueba características del juego. La especificación principal
+es 01_WINTERBOUND_MASTER_SPEC.txt.
+
+REGLAS DE USO 1. Las fases agrupan tareas relacionadas. 2. No
+representan fechas ni compromisos de duración. 3. Las tareas se pueden
+agregar, dividir o reordenar sin cambiar el diseño aprobado. 4. Si una
+tarea requiere una característica no confirmada en el documento
+principal, detenerse y solicitar una decisión. 5. Cuando una decisión de
+diseño cambie, actualizar primero el documento principal. 6. El estado
+de ejecución de las fases se registra en 03_WINTERBOUND_PHASE_LOG.txt.
+7. Este documento conserva el backlog, incluso cuando una tarea ya se
+haya completado. No borrar el historial de tareas completadas.
+
+============================================================ FASE 0 —
+PREPARACIÓN Y VALIDACIÓN TÉCNICA
+============================================================
+
+Objetivo: Preparar el repositorio y validar el entorno de desarrollo sin
+implementar mecánicas no aprobadas.
+
+Backlog: - [x] Confirmar motor gráfico (Bevy u otra opción). - [x]
+Confirmar versión de Rust y toolchain. - [x] Crear repositorio Git. -
+[x] Crear estructura inicial de carpetas. - [x] Crear instrucciones de
+Claude Code. - [x] Configurar formato y linting. - [x] Crear aplicación
+mínima que compile. - [x] Documentar comandos de ejecución y pruebas.
+
+Criterio de salida: - El proyecto compila en el entorno acordado. - La
+tecnología y versión del motor están aprobadas. - El repositorio tiene
+estructura y documentación inicial.
+
+============================================================ FASE 1 —
+BASE VISUAL Y CUADRÍCULA
+============================================================
+
+Objetivo: Crear la representación visual 2D top-down y el modelo lógico
+de cuadrícula.
+
+Backlog: - [ ] Configurar ventana y cámara. - [ ] Definir escala visual
+después de aprobación. - [ ] Crear tipos de coordenadas de casilla. - [
+] Renderizar una cuadrícula de prueba. - [ ] Representar visualmente
+distintos tipos de casilla, cuando estén definidos. - [ ] Implementar
+selección/inspección de casillas. - [ ] Implementar movimiento por
+cuadrícula según controles aprobados. - [ ] Implementar
+colisiones/reglas de desplazamiento aprobadas.
+
+Criterio de salida: - Se muestra el entorno 2D. - El jugador puede
+desplazarse por la cuadrícula conforme a las reglas aprobadas. - La
+posición lógica no depende de la animación/renderizado.
+
+============================================================ FASE 2 —
+MUNDO Y EXPLORACIÓN
+============================================================
+
+Objetivo: Implementar el mundo explorable y su representación
+persistente.
+
+Backlog: - [ ] Definir y aprobar el método de generación del mundo. - [
+] Definir tipos de terreno. - [ ] Implementar generación de terreno. - [
+] Implementar exploración y descubrimiento. - [ ] Definir cómo se
+representan recursos y puntos de interés. - [ ] Implementar persistencia
+de cambios del mundo. - [ ] Evaluar carga/descarga de regiones del mapa
+si el diseño lo requiere.
+
+Criterio de salida: - El jugador puede explorar el mundo. - Las zonas
+descubiertas y los cambios realizados se conservan según las reglas
+aprobadas.
+
+============================================================ FASE 3 —
+TIEMPO Y CICLO DÍA/NOCHE
+============================================================
+
+Objetivo: Implementar el reloj del juego y el coste temporal de las
+acciones.
+
+Backlog: - [ ] Definir la hora exacta de inicio del día y de la noche. -
+[ ] Confirmar duración de movimiento. - [ ] Definir duración de las
+acciones existentes. - [ ] Implementar contador de tiempo. - [ ]
+Implementar conversión a día y hora. - [ ] Implementar transiciones
+día/noche. - [ ] Implementar avance temporal de acciones largas. - [ ]
+Implementar selección de duración del sueño. - [ ] Definir y probar qué
+sistemas avanzan durante el sueño.
+
+Criterio de salida: - Las acciones aprobadas consumen la duración
+correspondiente. - El reloj cambia correctamente de día a noche y
+viceversa. - Dormir avanza el tiempo elegido por el jugador.
+
+============================================================ FASE 4 —
+RECURSOS E INVENTARIO
+============================================================
+
+Objetivo: Permitir recolectar, almacenar y administrar recursos.
+
+Backlog: - [ ] Aprobar catálogo inicial de recursos. - [ ] Definir
+cantidades y reglas de nodos. - [ ] Diseñar inventario. - [ ] Definir
+capacidad, apilamiento y límites si aplica. - [ ] Implementar
+recolección de madera. - [ ] Implementar recolección de piedra. - [ ]
+Implementar recolección de bayas. - [ ] Implementar recursos obtenidos
+mediante caza cuando exista el sistema de caza. - [ ] Implementar
+mensajes y feedback de recolección.
+
+Criterio de salida: - El jugador puede recolectar los recursos aprobados
+y administrarlos en el inventario.
+
+============================================================ FASE 5 —
+SUPERVIVENCIA Y CLIMA
+============================================================
+
+Objetivo: Implementar las reglas de supervivencia en el entorno frío.
+
+Backlog: - [ ] Aprobar atributos y necesidades del jugador. - [ ]
+Definir modelo de temperatura y exposición. - [ ] Definir reglas de daño
+y recuperación. - [ ] Implementar salud. - [ ] Implementar
+frío/temperatura. - [ ] Implementar necesidades adicionales solo si se
+aprueban. - [ ] Definir fuentes de calor y consumo de combustible. - [ ]
+Implementar refugios y protección térmica. - [ ] Implementar
+consecuencias de pasar la noche sin protección. - [ ] Implementar muerte
+permanente y estado de fin de partida.
+
+Criterio de salida: - Las reglas de supervivencia aprobadas funcionan y
+pueden probarse. - La muerte termina la partida de acuerdo con la
+especificación principal.
+
+============================================================ FASE 6 —
+CRAFTING Y CONSTRUCCIÓN
+============================================================
+
+Objetivo: Permitir fabricar objetos y construir estructuras usando
+recursos y tiempo.
+
+Backlog: - [ ] Aprobar catálogo de objetos y recetas. - [ ] Definir
+materiales y cantidades. - [ ] Definir duraciones. - [ ] Implementar
+registro de recetas. - [ ] Implementar validación de materiales. - [ ]
+Implementar fabricación con coste temporal. - [ ] Implementar
+herramientas aprobadas. - [ ] Aprobar catálogo de estructuras. - [ ]
+Implementar colocación y construcción. - [ ] Implementar efectos de las
+estructuras.
+
+Criterio de salida: - El jugador puede fabricar y construir los
+elementos aprobados. - Los costes de recursos y tiempo se aplican
+correctamente.
+
+============================================================ FASE 7 —
+ANIMALES, CAZA Y COMBATE
+============================================================
+
+Objetivo: Implementar fauna, caza y las reglas de combate que se
+aprueben.
+
+Backlog: - [ ] Definir especies y comportamiento. - [ ] Definir reglas
+de caza. - [ ] Definir sistema de combate. - [ ] Implementar entidades
+animales. - [ ] Implementar comportamiento animal. - [ ] Implementar
+obtención de recursos por caza. - [ ] Implementar herramientas/armas
+aprobadas. - [ ] Implementar enemigos y combate, según diseño aprobado.
+
+Criterio de salida: - La caza y el combate funcionan de acuerdo con las
+reglas aprobadas.
+
+============================================================ FASE 8 —
+SUPERVIVIENTES, NPC Y ASENTAMIENTOS
+============================================================
+
+Objetivo: Implementar personas encontradas, asignación de tareas y
+aldeas enemigas.
+
+Backlog: - [ ] Definir reclutamiento y condiciones. - [ ] Definir
+necesidades de NPC. - [ ] Definir catálogo de tareas asignables. - [ ]
+Definir requisitos y resultados de cada tarea. - [ ] Implementar NPC. -
+[ ] Implementar asignación individual de tareas. - [ ] Implementar
+ejecución y seguimiento de tareas. - [ ] Definir y crear
+asentamientos. - [ ] Implementar comportamiento de aldeas enemigas. - [
+] Implementar interacciones aprobadas.
+
+Criterio de salida: - El jugador puede gestionar NPC y asentamientos
+conforme a las reglas aprobadas.
+
+============================================================ FASE 9 —
+GUARDADO, INTERFAZ Y CONTENIDO FINAL
+============================================================
+
+Objetivo: Completar los sistemas de producto necesarios para una versión
+jugable distribuible.
+
+Backlog: - [ ] Definir política de guardado y permadeath. - [ ]
+Implementar guardado/carga. - [ ] Implementar validación/versionado de
+partidas guardadas. - [ ] Implementar menús y pantallas. - [ ]
+Implementar HUD completo. - [ ] Incorporar arte final. - [ ] Incorporar
+audio si se aprueba. - [ ] Incorporar tutorial/ayudas si se aprueba. - [
+] Realizar pruebas de regresión. - [ ] Realizar pruebas de
+rendimiento. - [ ] Preparar builds para plataformas aprobadas.
+
+Criterio de salida: - La versión cumple las características aprobadas en
+el documento principal. - La partida puede iniciarse, jugarse, guardarse
+y finalizar correctamente. - La distribución se realiza para las
+plataformas aprobadas.
+
+============================================================ REGLA DE
+CIERRE DE FASE
+============================================================
+
+Una fase se considera terminada cuando: - Sus criterios de salida se han
+verificado. - Las tareas completadas están marcadas en el backlog. - Los
+cambios de especificación, si los hubo, están reflejados en el documento
+principal. - El registro de fases se actualizó. - Los pendientes no
+resueltos se conservan explícitamente.

@@ -1,0 +1,280 @@
+WINTERBOUND — REGISTRO DE TRABAJO POR FASE Versión: 1.0 Propósito:
+Mantener el historial de fases trabajadas, su estado, fechas, resultados
+y pendientes. Este documento es un registro; no define características
+ni reemplaza el backlog de 02_WINTERBOUND_PHASES.txt.
+
+INSTRUCCIONES - Actualizar este archivo al comenzar, pausar o cerrar una
+fase. - No marcar una fase como completada sin verificar sus criterios
+de salida. - Registrar fechas reales de trabajo; no inventar fechas. -
+Anotar enlaces a commits o pull requests si existen. - Registrar
+decisiones de diseño modificadas y confirmar que se actualizaron en
+01_WINTERBOUND_MASTER_SPEC.txt. - Mantener entradas anteriores; no
+borrar historial. - Los estados permitidos son: NO INICIADA, EN CURSO,
+BLOQUEADA, PAUSADA, COMPLETADA.
+
+============================================================ RESUMEN
+GENERAL ============================================================
+
+Fase actual: Fase 0 COMPLETADA (primera fase con código real). Fases 1
+a 9 tienen su primera pasada de clarificación conceptual completada,
+pero sin código todavía. Estado general: Fase 0 implementada y
+compilando; resto en diseño. Última actualización: 2026-12-20.
+Repositorio remoto: Pendiente. Rama principal de desarrollo: main
+(local, sin commits todavía).
+
+============================================================ FASE 0 —
+PREPARACIÓN Y VALIDACIÓN TÉCNICA
+============================================================
+
+Estado: COMPLETADA Fecha de inicio: 2026-12-15 Fecha de cierre:
+2026-12-20 Responsable: Commits / PR: (pendiente de confirmar si se
+desea hacer el commit inicial) Resultado: Motor gráfico confirmado
+(Bevy). Plataformas objetivo confirmadas (Web inicial, Android futuro).
+Toolchain de Windows confirmado (MSVC). Versión de Rust confirmada
+(canal stable sin fijar). Nombre definitivo del juego: se dejó
+pendiente a propósito (se sigue usando "winterbound" solo como nombre
+de código). Entorno instalado: Rust (stable-x86_64-pc-windows-msvc) vía
+rustup, target wasm32-unknown-unknown, Visual Studio Build Tools (ya
+estaba instalado). Repositorio Git inicializado en la raíz del
+proyecto (rama main). Estructura creada: src/, assets/, Cargo.toml,
+CLAUDE.md, README.md, .gitignore, rustfmt.toml, index.html, Trunk.toml.
+Dependencia Bevy fijada en la versión real más reciente (0.20.1, no la
+0.14 que cargo add había resuelto inicialmente por un Cargo.toml viejo).
+App mínima (ventana + cámara 2D) creada en src/main.rs usando la API
+actual de Bevy 0.20 (Camera2d, sin Bundle). Pruebas ejecutadas: `cargo
+build` compiló con éxito (tras resolver un conflicto real de versiones
+duplicadas de windows-core/windows entre wgpu-hal y gpu-allocator, con
+`cargo update --precise`). `cargo fmt --check` sin diferencias. `cargo
+clippy` sin warnings. Decisiones actualizadas en documento principal:
+Sección 3 (Motor, Plataformas objetivo, Toolchain, Versión de Rust) y
+sección 12 (ítems retirados de pendientes). Pendientes / bloqueos:
+Ninguno para cerrar Fase 0. Falta instalar `trunk` (cargo install
+trunk) cuando se quiera probar el build Web, y confirmar si se hace el
+commit inicial del repositorio (no se hizo commit automáticamente).
+Notas:
+
+============================================================ FASE 1 —
+BASE VISUAL Y CUADRÍCULA
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Direcciones de movimiento confirmadas (4 direcciones, sin
+diagonal). Enfoque de arquitectura de input confirmado (capa de
+acciones abstracta, pensada para teclado/ratón y táctil desde el
+inicio). Tamaño de tile confirmado (16x16 px) y enfoque de escalado
+confirmado (escala entera fija). Viewport de referencia confirmado
+(~15x9 casillas). Reglas de colisión conceptuales confirmadas (terreno
+intransitable, estructuras, entidades). Teclas de movimiento en Web
+confirmadas (solo flechas). Animación de movimiento confirmada
+(deslizamiento suave entre casillas). Pruebas ejecutadas: Decisiones
+actualizadas en documento principal: Sección 3 (Movimiento, Arquitectura
+de entrada, Tamaño de tile, Escalado, Viewport, Colisión conceptual,
+Teclas, Animación). Pendientes / bloqueos: Mapeo táctil para Android
+queda para su fase; catálogo de terreno intransitable específico queda
+para Fase 2. Con esto, las decisiones de diseño necesarias para
+implementar la Fase 1 quedan completas salvo el nombre definitivo del
+juego (pendiente a propósito). Notas: Todas las decisiones de Fase 1
+fueron resueltas en conversación el mismo día, sin código escrito
+todavía.
+
+============================================================ FASE 2 —
+MUNDO Y EXPLORACIÓN
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Método de generación confirmado (procedural con semilla,
+mapa finito, sin chunks). Dimensiones confirmadas como orden de
+magnitud (grande, ~600x600+). Simulación de entidades confirmada (no se
+mueven hasta que el jugador esté cerca; rango de activación mayor al
+viewport, "simulación anticipada"). Niebla de guerra confirmada
+(terreno revelado permanente; entidades visibles solo en rango de
+cercanía). Persistencia de cambios confirmada (permanente, sin
+regeneración de recursos). Catálogo inicial de biomas confirmado:
+llanura nevada, bosque nevado, agua helada/lago congelado (sin montaña/
+roca). Agua helada confirmada como transitable con riesgo. Fuente de
+piedra confirmada: rocas/afloramientos dispersos dentro de los biomas
+existentes (sin bioma de montaña dedicado). Pruebas ejecutadas:
+Decisiones actualizadas en documento principal: Sección 4 (Mundo y
+exploración), sección 7 (fuente de piedra) y sección 12. Pendientes /
+bloqueos: Valores numéricos exactos (dimensiones finales, rangos de
+activación/visibilidad, frecuencia de rocas), riesgo concreto del hielo,
+y distribución del resto de recursos por bioma — quedan como ajustes
+de implementación/Fase 4, no bloquean el cierre conceptual de Fase 2.
+Notas: Decisiones conceptuales de Fase 2 completas; sin código
+todavía.
+
+============================================================ FASE 3 —
+TIEMPO Y CICLO DÍA/NOCHE
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Duración de movimiento confirmada (10 minutos por casilla).
+Horario día/noche confirmado (día 06:00–18:00, noche 18:00–06:00).
+Confirmado que el tiempo no avanza en menús/inventario/diálogos.
+Confirmado que NPC/animales/enemigos activos actúan en cada acción del
+jugador que consume tiempo. Pruebas ejecutadas: Decisiones actualizadas
+en documento principal: Sección 5 (Tiempo y ciclo día/noche). Pendientes
+/ bloqueos: Duración de cada acción individual (recolectar, fabricar,
+construir, etc.), si las acciones largas se pueden interrumpir, cómo se
+resuelven eventos a mitad de una acción larga, y qué sistemas se
+procesan exactamente durante el sueño (depende de Fase 5). Notas:
+
+============================================================ FASE 4 —
+RECURSOS E INVENTARIO
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Catálogo inicial ampliado con pieles/cuero y carbón.
+Inventario confirmado con límite por peso/capacidad total y recursos
+apilables. Combustible nocturno confirmado: madera y carbón (piedra no
+es combustible). Pruebas ejecutadas: Decisiones actualizadas en
+documento principal: Sección 7 (Recursos). Pendientes / bloqueos:
+Valores exactos (peso máximo, tamaño de pila, cantidad por nodo,
+frecuencia de reaparición, proporción de consumo de combustible),
+origen del carbón (recolectado vs. fabricado), procesamiento de
+alimentos, y biomas/frecuencia exacta de aparición de piedra. Notas:
+
+============================================================ FASE 5 —
+SUPERVIVENCIA Y CLIMA
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Necesidades del jugador confirmadas (salud, frío/temperatura,
+hambre, energía/estamina; sed sigue sin aprobarse). Modelo de salud
+confirmado (puntos numéricos). Pérdida de salud por frío confirmada
+como gradual (no por umbral). Efecto de ropa/refugios/fuentes de calor
+confirmado como mitigación (no eliminación total). Pruebas ejecutadas:
+Decisiones actualizadas en documento principal: Sección 6
+(Supervivencia del jugador). Modelo de temperatura corporal confirmado (valor independiente de la
+salud, con umbral de daño). Recuperación de salud confirmada (pasiva
+con el tiempo + al dormir). Confirmado que al morir el guardado se
+conserva marcado como terminado (sección 11), sin poder continuar.
+Pendientes / bloqueos: Valor máximo de salud, tasas exactas de
+pérdida/consumo (frío, hambre, energía, temperatura), magnitud exacta
+de mitigación de ropa/refugios, condiciones exactas de recuperación
+pasiva, si comida/objetos curan directamente, y el resto del flujo de
+Game Over/reinicio (Fase 9). Notas:
+
+============================================================ FASE 6 —
+CRAFTING Y CONSTRUCCIÓN
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Catálogo inicial de objetos fabricables confirmado (hacha,
+pico, arco, flechas, choza/refugio, fogata). Ubicación de crafting
+confirmada (modelo mixto: básico sin estación, avanzado con estación).
+Confirmado que fabricar es bloqueante, una a la vez, sin cola, y que no
+se puede cancelar una fabricación iniciada. Pruebas ejecutadas:
+Decisiones actualizadas en documento principal: Sección 8 (Herramientas,
+crafting y construcción). Pendientes / bloqueos: Recetas y cantidades
+exactas de materiales, duración de cada receta, qué recetas son
+básicas vs. avanzadas, catálogo de estaciones de trabajo, y
+estructuras adicionales más allá de choza/fogata. Notas:
+
+============================================================ FASE 7 —
+ANIMALES, CAZA Y COMBATE
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Confirmado que caza y combate comparten el mismo sistema.
+Sistema de combate confirmado como resolución directa por acción (sin
+subsistema de turnos/iniciativa propio). Categorías iniciales de
+especies confirmadas (presa pacífica + depredador agresivo). Pruebas
+ejecutadas: Decisiones actualizadas en documento principal: Sección 9
+(Animales, caza y combate). Pendientes / bloqueos: Especies concretas,
+estadísticas, reproducción y distribución en el mapa; valores exactos
+de daño, alcance y defensa. Notas:
+
+============================================================ FASE 8 —
+SUPERVIVIENTES, NPC Y ASENTAMIENTOS
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Reclutamiento confirmado como condicional (no automático).
+Catálogo inicial de tareas asignables confirmado (recolección,
+vigilancia/defensa, caza). Confirmado que los NPC consumen comida y
+necesitan calor. Confirmado que los asentamientos enemigos son
+exclusivamente hostiles (sin comercio/diplomacia). Pruebas ejecutadas:
+Decisiones actualizadas en documento principal: Sección 10 (NPC y
+asentamientos). Pendientes / bloqueos: Condición exacta de
+reclutamiento, habilidades/productividad/límites de tareas, tasas de
+consumo de NPC, y tamaño/comportamiento/generación de asentamientos.
+Notas:
+
+============================================================ FASE 9 —
+GUARDADO, INTERFAZ Y CONTENIDO FINAL
+============================================================
+
+Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Resultado: Múltiples slots de guardado confirmados. Flujo de Game Over
+confirmado (resumen/estadísticas y luego menú principal). Audio
+confirmado como fuera de alcance por ahora. Idiomas confirmados
+(español e inglés). Pruebas ejecutadas: Decisiones actualizadas en
+documento principal: Sección 3 (Audio, Idiomas) y Sección 11 (Muerte,
+partida y guardado). También se reescribió la sección 12 para
+sincronizarla con el estado real de todas las secciones (estaba
+desactualizada). Pendientes / bloqueos: Contenido exacto del resumen de
+Game Over, formato de guardado/política de copias de seguridad, enfoque
+de localización, accesibilidad y otras opciones, y distribución/
+publicación específica (tiendas, requisitos de Android). Notas: Con
+esto se completó una primera pasada de clarificación conceptual sobre
+todas las fases (0-9); quedan pendientes mayormente valores numéricos
+exactos y catálogos detallados, a resolver cuando se implemente cada
+fase.
+
+============================================================ HISTORIAL
+DE CAMBIOS DE FASE
+============================================================
+
+Agregar una entrada por cada cambio relevante:
+
+Fecha: 2026-12-15 Fase: Fase 0 Cambio de estado: NO INICIADA -> EN CURSO
+Resumen: El usuario confirmó Bevy como motor gráfico definitivo.
+Resultado / evidencia: 01_WINTERBOUND_MASTER_SPEC.txt sección 3
+actualizada a CONFIRMADO; ítem retirado de la lista de pendientes en
+sección 12; checkbox correspondiente marcado en
+02_WINTERBOUND_PHASES.txt. Pendientes: Confirmar versión de Rust y
+toolchain, plataformas objetivo, y revisar requisitos de instalación
+antes de crear el repositorio.
+
+Fecha: 2026-12-15 Fase: Fase 0 y Fase 1 Cambio de estado: Fase 0 avanza
+(checklist de decisiones técnicas); Fase 1 pasa a EN CURSO (solo
+decisiones, sin código). Resumen: Se confirmaron plataformas objetivo
+(Web inicial, Android futuro), toolchain MSVC, versión de Rust (canal
+stable sin fijar), 4 direcciones de movimiento (sin diagonal) y el
+enfoque de arquitectura de input (capa de acciones abstracta para
+teclado y táctil desde el inicio). El nombre definitivo del juego se
+dejó explícitamente pendiente a pedido del usuario. Resultado /
+evidencia: 01_WINTERBOUND_MASTER_SPEC.txt secciones 3 y 12 actualizadas;
+02_WINTERBOUND_PHASES.txt checkbox de Rust/toolchain marcado.
+Pendientes: Nombre definitivo del juego, tamaño de casilla/resolución/
+escala de pixel art/viewport, mapeo concreto de controles, reglas de
+colisión, y el resto de los puntos POR DEFINIR en fases posteriores.
+
+Fecha: 2026-12-20 Fase: Fase 0 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: Se ejecutó el trabajo técnico de Fase 0: instalación del
+entorno (Rust stable-msvc vía rustup, target wasm32-unknown-unknown;
+Visual Studio Build Tools y Git ya estaban presentes), inicialización
+del repositorio Git local (rama main, sin commits todavía), creación de
+la estructura de carpetas y archivos de configuración (Cargo.toml,
+CLAUDE.md, README.md, .gitignore, rustfmt.toml, index.html, Trunk.toml),
+y una app mínima en src/main.rs (ventana + cámara 2D) que compila con
+Bevy 0.20.1. Resultado / evidencia: `cargo build` exitoso tras resolver
+un conflicto real de dependencias (versiones duplicadas de windows-core
+entre wgpu-hal y gpu-allocator, corregido con `cargo update --precise`
+sobre un lockfile desactualizado). `cargo fmt --check` y `cargo clippy`
+sin hallazgos. Checkboxes de Fase 0 marcados en 02_WINTERBOUND_PHASES.txt.
+Pendientes: Instalar `trunk` cuando se quiera probar el build Web;
+decidir si se hace el commit inicial del repositorio.
+
+Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
+Pendientes:
