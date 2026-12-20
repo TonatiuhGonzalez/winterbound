@@ -19,16 +19,16 @@ Fase actual: Fase 0 COMPLETADA (primera fase con código real). Fases 1
 a 9 tienen su primera pasada de clarificación conceptual completada,
 pero sin código todavía. Estado general: Fase 0 implementada y
 compilando; resto en diseño. Última actualización: 2026-12-20.
-Repositorio remoto: Pendiente. Rama principal de desarrollo: main
-(local, sin commits todavía).
+Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
+(público). Rama principal de desarrollo: main.
 
 ============================================================ FASE 0 —
 PREPARACIÓN Y VALIDACIÓN TÉCNICA
 ============================================================
 
 Estado: COMPLETADA Fecha de inicio: 2026-12-15 Fecha de cierre:
-2026-12-20 Responsable: Commits / PR: (pendiente de confirmar si se
-desea hacer el commit inicial) Resultado: Motor gráfico confirmado
+2026-12-20 Responsable: Commits / PR: Commit inicial b597d72 en
+https://github.com/TonatiuhGonzalez/winterbound (rama main) Resultado: Motor gráfico confirmado
 (Bevy). Plataformas objetivo confirmadas (Web inicial, Android futuro).
 Toolchain de Windows confirmado (MSVC). Versión de Rust confirmada
 (canal stable sin fijar). Nombre definitivo del juego: se dejó
@@ -49,8 +49,7 @@ clippy` sin warnings. Decisiones actualizadas en documento principal:
 Sección 3 (Motor, Plataformas objetivo, Toolchain, Versión de Rust) y
 sección 12 (ítems retirados de pendientes). Pendientes / bloqueos:
 Ninguno para cerrar Fase 0. Falta instalar `trunk` (cargo install
-trunk) cuando se quiera probar el build Web, y confirmar si se hace el
-commit inicial del repositorio (no se hizo commit automáticamente).
+trunk) cuando se avance y se quiera probar el build Web.
 Notas:
 
 ============================================================ FASE 1 —
