@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui"] }
+web-time = "1.1"
 
 [profile.dev]
 opt-level = 1

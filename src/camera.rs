@@ -23,7 +23,7 @@ fn spawn_camera(mut commands: Commands) {
 }
 
 /// Mayor escala entera en la que caben las casillas de referencia.
-fn pixel_scale(physical_size: UVec2) -> u32 {
+pub fn pixel_scale(physical_size: UVec2) -> u32 {
     let base = REFERENCE_TILES * TILE_SIZE as u32;
     (physical_size / base).min_element().max(1)
 }

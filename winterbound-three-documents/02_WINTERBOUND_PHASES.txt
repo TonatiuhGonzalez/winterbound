@@ -56,11 +56,9 @@ MUNDO Y EXPLORACIÓN
 Objetivo: Implementar el mundo explorable y su representación
 persistente.
 
-Backlog: - [ ] Definir y aprobar el método de generación del mundo. - [
-] Definir tipos de terreno. - [ ] Implementar generación de terreno. - [
-] Implementar exploración y descubrimiento. - [ ] Definir cómo se
+Backlog: - [x] Definir y aprobar el método de generación del mundo. - [x] Definir tipos de terreno. - [x] Implementar generación de terreno. - [x] Implementar exploración y descubrimiento. - [ ] Definir cómo se
 representan recursos y puntos de interés. - [ ] Implementar persistencia
-de cambios del mundo. - [ ] Evaluar carga/descarga de regiones del mapa
+de cambios del mundo. - [x] Evaluar carga/descarga de regiones del mapa
 si el diseño lo requiere.
 
 Criterio de salida: - El jugador puede explorar el mundo. - Las zonas

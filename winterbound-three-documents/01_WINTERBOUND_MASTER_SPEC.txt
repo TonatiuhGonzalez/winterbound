@@ -137,6 +137,14 @@ EXPLORACIÓN ============================================================
     o más. CONFIRMADO como orden de magnitud; el valor exacto final
     queda sujeto a ajuste técnico durante la implementación de la
     generación procedural.
+-   Dimensiones exactas del mapa: 600x600 casillas. CONFIRMADO.
+-   Radio de revelado de la niebla de guerra: 3 casillas alrededor del
+    jugador. CONFIRMADO. (No define el rango de visibilidad de
+    entidades.)
+-   Reparto de biomas: llanura dominante, aprox. 60% llanura nevada, 30%
+    bosque nevado en manchas grandes y 10% lagos congelados. CONFIRMADO.
+-   Terreno intransitable: rocas dispersas y árboles (en parte del
+    bosque). CONFIRMADO. - Densidad de rocas y árboles: POR DEFINIR.
 -   El jugador puede explorar y descubrir recursos, animales, personas y
     asentamientos.
 -   Simulación de entidades: los animales, NPC y enemigos no se mueven
@@ -393,9 +401,7 @@ correspondiente sobre este resumen.
 
 Las siguientes decisiones deben consultarse antes de implementarse:
 1. Nombre definitivo del juego (dejado pendiente a propósito). 2.
-Mapeo táctil de controles para Android (fase futura). 3. Valor exacto
-de las dimensiones del mundo (orden de magnitud ~600x600+ ya
-confirmado). 4. Valor exacto de los rangos de activación de simulación
+Mapeo táctil de controles para Android (fase futura). 3. (Resuelto: mapa de 600x600, ver sección 4.) 4. Valor exacto de los rangos de activación de simulación
 y de visibilidad de entidades. 5. Riesgo concreto de cruzar agua
 helada. 6. En qué biomas aparecen las rocas de piedra y con qué
 frecuencia. 7. Distribución del resto de recursos dentro de cada bioma.

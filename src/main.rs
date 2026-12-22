@@ -1,8 +1,10 @@
 mod camera;
+mod fog;
 mod grid;
 mod input;
 mod movement;
 mod render;
+mod worldgen;
 
 use bevy::prelude::*;
 
@@ -18,6 +20,8 @@ fn main() {
             ..default()
         }))
         .add_plugins((
+            worldgen::WorldPlugin,
+            fog::FogPlugin,
             input::InputPlugin,
             movement::MovementPlugin,
             render::RenderPlugin,

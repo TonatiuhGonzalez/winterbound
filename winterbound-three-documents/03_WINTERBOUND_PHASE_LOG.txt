@@ -91,8 +91,9 @@ todavía.
 MUNDO Y EXPLORACIÓN
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
-Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
+Estado: PAUSADA (mapa y niebla implementados; faltan representación de
+otros recursos y puntos de interés, y persistencia de cambios, que
+dependen de fases posteriores) Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
 Resultado: Método de generación confirmado (procedural con semilla,
 mapa finito, sin chunks). Dimensiones confirmadas como orden de
 magnitud (grande, ~600x600+). Simulación de entidades confirmada (no se
@@ -331,6 +332,24 @@ Fecha: 2026-12-22 Fase: Fase 1 Cambio de estado: EN CURSO -> COMPLETADA
 Resumen: El usuario pidió cerrar la fase. Resultado / evidencia: commit
 6c4907b; criterios de salida verificados. Pendientes: inspección de
 casillas (aplazada) y prueba en Windows.
+
+Fecha: 2026-12-22 Fase: Fase 2 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Mapa procedural de 600x600 con semilla, tres biomas
+(60/30/10), rocas y árboles como obstáculos, niebla de guerra de radio 3 y
+dibujo solo de la zona visible (sin chunks). Decisiones nuevas (tamaño,
+radio de revelado, reparto de biomas, terreno intransitable) registradas en
+01_WINTERBOUND_MASTER_SPEC.txt secciones 4 y 12. Valores provisionales:
+densidad de árboles 25% del bosque y de rocas 2%, manchas de unas 40
+casillas, revelado circular, semilla nueva en cada arranque. Resultado /
+evidencia: en macOS, `cargo test` (9 pruebas), `cargo clippy` y build Web
+correctos; generación y niebla comprobadas en Chrome. Pendientes:
+representación de otros recursos y puntos de interés; persistencia de
+cambios (todavía no hay acciones que cambien el mundo ni guardado); que el
+usuario lo pruebe; probar en Windows.
+
+Fecha: 2026-12-22 Fase: Fase 2 Cambio de estado: EN CURSO -> PAUSADA
+Resumen: El usuario probó el mapa, lo aprobó y pidió pasar a la siguiente
+fase. Pendientes: los indicados en la entrada anterior.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

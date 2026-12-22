@@ -32,8 +32,7 @@ pub struct MovementPlugin;
 
 impl Plugin for MovementPlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource(Grid::test_map())
-            .add_systems(Update, (start_moves, slide).chain().in_set(MovementSystems));
+        app.add_systems(Update, (start_moves, slide).chain().in_set(MovementSystems));
     }
 }
 
@@ -83,12 +82,13 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
-    use crate::grid::Direction;
+    use crate::grid::{Direction, Tile};
 
     fn app_with_player(start: GridPos) -> (App, Entity) {
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, MovementPlugin))
             .add_message::<MoveAction>()
+            .insert_resource(Grid::filled(5, 5, Tile::PLAIN))
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
                 20,
             )));
