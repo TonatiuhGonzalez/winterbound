@@ -285,5 +285,20 @@ terminaron correctamente, sin cambios en Cargo.lock.
 desarrollo); CLAUDE.md y README.md ajustados. Pendientes: instalar `trunk`
 y probar el build Web.
 
+Fecha: 2026-12-21 Fase: Fase 0 (ya COMPLETADA) Cambio de estado: sin cambio
+Resumen: Primera prueba del build Web, en macOS, con trunk 0.22.3.
+Resultado / evidencia: `trunk build --release` terminó correctamente. El
+build se sirvió en local y se abrió en Chrome sin ventana (WebGL 2): la
+app arrancó y dibujó la pantalla vacía de Bevy, sin errores ni panics en
+consola. El wasm pesa 44 MB. Pendientes: probar el build Web en Windows.
+
+Fecha: 2026-12-22 Fase: Fase 0 (ya COMPLETADA) Cambio de estado: sin cambio
+Resumen: Recorte de Bevy a las features `2d` y `ui` (sin 3D ni audio) y sin
+información de depuración en las dependencias del perfil dev.
+Resultado / evidencia: el wasm release bajó de 45.9 MB a 36.6 MB (gzip: de
+13.5 MB a 10.4 MB) y arrancó en Chrome sin errores en consola. En macOS,
+`cargo build`, `cargo fmt --check` y `cargo clippy` terminaron
+correctamente. Pendientes: compilar en Windows.
+
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:
