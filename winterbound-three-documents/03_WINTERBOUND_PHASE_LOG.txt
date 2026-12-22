@@ -15,11 +15,10 @@ BLOQUEADA, PAUSADA, COMPLETADA.
 ============================================================ RESUMEN
 GENERAL ============================================================
 
-Fase actual: Fase 0 COMPLETADA (primera fase con código real). Fases 1
-a 9 tienen su primera pasada de clarificación conceptual completada,
-pero sin código todavía. Estado general: Fase 0 implementada y
-compilando; resto en diseño. Última actualización: 2026-12-20.
-Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
+Fase actual: Fase 1 COMPLETADA. Fases 2 a 9 tienen su primera pasada de
+clarificación conceptual completada, pero sin código todavía. Estado
+general: Fases 0 y 1 implementadas; resto en diseño. Última
+actualización: 2026-12-22. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
 (público). Rama principal de desarrollo: main.
 
 ============================================================ FASE 0 —
@@ -56,9 +55,20 @@ Notas:
 BASE VISUAL Y CUADRÍCULA
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
-Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
-Resultado: Direcciones de movimiento confirmadas (4 direcciones, sin
+Estado: COMPLETADA Fecha de inicio: 2026-12-15 Fecha de cierre:
+2026-12-22 Responsable: Commits / PR: 6c4907b (rama main) Resultado:
+Cuadrícula lógica independiente del renderizado, capa de acciones de
+entrada, movimiento con flechas en 4 direcciones (un paso por pulsación,
+deslizamiento de 100 ms), colisiones, cámara centrada con escala entera y
+casillas de prueba con colores planos. El mapa de 31x19 es dato de
+prueba. Pruebas ejecutadas: en macOS, `cargo test` (6 pruebas),
+`cargo clippy` y build Web; movimiento, colisión y tecla mantenida
+comprobados en Chrome; el usuario lo probó y pidió cerrar la fase.
+Decisiones actualizadas en documento principal: Sección 3 (movimiento,
+cámara, tecla mantenida, inspección, gráficos de prueba). Pendientes /
+bloqueos: Selección/inspección de casillas aplazada (sin inspección por
+ahora); probar en Windows; mapeo táctil para Android en su fase. Notas: Registro anterior, de la etapa de decisiones:
+Resultado (2026-12-15): Direcciones de movimiento confirmadas (4 direcciones, sin
 diagonal). Enfoque de arquitectura de input confirmado (capa de
 acciones abstracta, pensada para teclado/ratón y táctil desde el
 inicio). Tamaño de tile confirmado (16x16 px) y enfoque de escalado
@@ -316,6 +326,11 @@ Fecha: 2026-12-22 Fase: Fase 1 Cambio de estado: sin cambio (EN CURSO)
 Resumen: Tras probar el juego, el usuario subió el deslizamiento de 50 ms
 a 100 ms. Actualizado en 01_WINTERBOUND_MASTER_SPEC.txt sección 3 y en
 src/movement.rs.
+
+Fecha: 2026-12-22 Fase: Fase 1 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: El usuario pidió cerrar la fase. Resultado / evidencia: commit
+6c4907b; criterios de salida verificados. Pendientes: inspección de
+casillas (aplazada) y prueba en Windows.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:
