@@ -300,5 +300,22 @@ Resultado / evidencia: el wasm release bajó de 45.9 MB a 36.6 MB (gzip: de
 `cargo build`, `cargo fmt --check` y `cargo clippy` terminaron
 correctamente. Pendientes: compilar en Windows.
 
+Fecha: 2026-12-22 Fase: Fase 1 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Se implementó cuadrícula lógica, capa de acciones de
+entrada, movimiento en 4 direcciones con deslizamiento de 50 ms,
+colisiones, cámara centrada con escala entera y dibujo con colores planos.
+El mapa de 31x19 y sus obstáculos son datos de prueba. Decisiones nuevas
+(deslizamiento, sin inspección, cámara, un paso por pulsación, colores
+planos) registradas en 01_WINTERBOUND_MASTER_SPEC.txt sección 3. Resultado
+/ evidencia: en macOS, `cargo test` (6 pruebas), `cargo clippy` y
+`trunk build --release` correctos; en Chrome se comprobó el movimiento con
+flechas, la colisión y la tecla mantenida. Pendientes: que el usuario lo
+pruebe antes de cerrar la fase; probar en Windows.
+
+Fecha: 2026-12-22 Fase: Fase 1 Cambio de estado: sin cambio (EN CURSO)
+Resumen: Tras probar el juego, el usuario subió el deslizamiento de 50 ms
+a 100 ms. Actualizado en 01_WINTERBOUND_MASTER_SPEC.txt sección 3 y en
+src/movement.rs.
+
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

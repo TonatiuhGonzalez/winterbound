@@ -71,7 +71,11 @@ Direcciones permitidas: 4 direcciones (arriba/abajo/izquierda/derecha),
 sin movimiento diagonal. CONFIRMADO. - Teclas de movimiento en Web:
 únicamente las teclas de flecha. CONFIRMADO. - Animación de movimiento:
 deslizamiento suave (tween) entre casillas, durante la duración de la
-acción. CONFIRMADO. - Mapeo táctil para Android: POR DEFINIR (se
+acción. CONFIRMADO. - Duración real del deslizamiento: 100 ms por
+casilla. CONFIRMADO. - Selección/inspección de casillas: ninguna por
+ahora. CONFIRMADO. - Cámara: siempre centrada en el jugador, sin zona
+muerta. CONFIRMADO. - Tecla mantenida: un paso por pulsación; mantener
+la flecha no repite el movimiento. CONFIRMADO. - Mapeo táctil para Android: POR DEFINIR (se
 definirá al llegar a esa fase).
 
 Arquitectura de entrada (input): - Se diseñará desde el inicio una capa
@@ -81,6 +85,9 @@ CONFIRMADO como enfoque. - El mapeo concreto de teclas/gestos: POR
 DEFINIR.
 
 Tamaño de tile: - 16x16 píxeles. CONFIRMADO.
+
+Gráficos de prueba: - Colores planos como marcadores provisionales,
+hasta incorporar el arte pixel art. CONFIRMADO.
 
 Escalado de pantalla: - Escala entera fija (1x, 2x, 3x...) sobre el
 tile base, ajustando cuántas casillas se ven según el espacio

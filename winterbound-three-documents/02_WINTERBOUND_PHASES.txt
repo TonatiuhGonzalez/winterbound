@@ -37,12 +37,12 @@ BASE VISUAL Y CUADRÍCULA
 Objetivo: Crear la representación visual 2D top-down y el modelo lógico
 de cuadrícula.
 
-Backlog: - [ ] Configurar ventana y cámara. - [ ] Definir escala visual
-después de aprobación. - [ ] Crear tipos de coordenadas de casilla. - [
-] Renderizar una cuadrícula de prueba. - [ ] Representar visualmente
+Backlog: - [x] Configurar ventana y cámara. - [x] Definir escala visual
+después de aprobación. - [x] Crear tipos de coordenadas de casilla. - [x]
+ Renderizar una cuadrícula de prueba. - [x] Representar visualmente
 distintos tipos de casilla, cuando estén definidos. - [ ] Implementar
-selección/inspección de casillas. - [ ] Implementar movimiento por
-cuadrícula según controles aprobados. - [ ] Implementar
+selección/inspección de casillas (aplazado: sin inspección por ahora). - [x] Implementar movimiento por
+cuadrícula según controles aprobados. - [x] Implementar
 colisiones/reglas de desplazamiento aprobadas.
 
 Criterio de salida: - Se muestra el entorno 2D. - El jugador puede
