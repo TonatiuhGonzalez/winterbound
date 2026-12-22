@@ -186,6 +186,16 @@ CICLO DÍA/NOCHE
 -   El día tiene 24 horas.
 -   Se contemplan 12 horas de día y 12 horas de noche.
 -   Horario: Día de 06:00 a 18:00, Noche de 18:00 a 06:00. CONFIRMADO.
+-   Una partida nueva empieza el día 1 a las 06:00. CONFIRMADO.
+-   De noche el terreno se ve oscurecido y el radio de revelado baja de 3
+    a 2 casillas. CONFIRMADO.
+-   Atardecer gradual de 17:00 a 18:00 y amanecer gradual de 05:00 a
+    06:00. CONFIRMADO.
+-   Brillo del terreno de noche: 25% del de día. CONFIRMADO.
+-   El reloj en pantalla muestra día y hora (p. ej. "Día 1 - 06:10").
+    CONFIRMADO.
+-   La acción de dormir (controles incluidos) se implementa junto con la
+    supervivencia, en Fase 5. CONFIRMADO.
 -   Duración de cada acción distinta al movimiento (recolectar,
     fabricar, construir, etc.): POR DEFINIR individualmente.
 -   El tiempo requerido para fabricar o construir debe formar parte del

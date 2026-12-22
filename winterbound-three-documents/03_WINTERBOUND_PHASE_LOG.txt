@@ -15,10 +15,9 @@ BLOQUEADA, PAUSADA, COMPLETADA.
 ============================================================ RESUMEN
 GENERAL ============================================================
 
-Fase actual: Fase 1 COMPLETADA. Fases 2 a 9 tienen su primera pasada de
-clarificación conceptual completada, pero sin código todavía. Estado
-general: Fases 0 y 1 implementadas; resto en diseño. Última
-actualización: 2026-12-22. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
+Fase actual: Fase 4 (decisiones en curso). Fases 0, 1 y 3 COMPLETADAS;
+Fase 2 PAUSADA. Fases 5 a 9 sin código todavía. Última actualización:
+2026-12-22. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
 (público). Rama principal de desarrollo: main.
 
 ============================================================ FASE 0 —
@@ -119,9 +118,9 @@ todavía.
 TIEMPO Y CICLO DÍA/NOCHE
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
-Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
-Resultado: Duración de movimiento confirmada (10 minutos por casilla).
+Estado: COMPLETADA (sueño y acciones largas aplazados a Fase 5) Fecha
+de inicio: 2026-12-15 Fecha de cierre: 2026-12-22 Responsable: Commits /
+PR: ver historial de cambios de fase. Resultado: Duración de movimiento confirmada (10 minutos por casilla).
 Horario día/noche confirmado (día 06:00–18:00, noche 18:00–06:00).
 Confirmado que el tiempo no avanza en menús/inventario/diálogos.
 Confirmado que NPC/animales/enemigos activos actúan en cada acción del
@@ -350,6 +349,30 @@ usuario lo pruebe; probar en Windows.
 Fecha: 2026-12-22 Fase: Fase 2 Cambio de estado: EN CURSO -> PAUSADA
 Resumen: El usuario probó el mapa, lo aprobó y pidió pasar a la siguiente
 fase. Pendientes: los indicados en la entrada anterior.
+
+Fecha: 2026-12-22 Fase: Fase 3 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Reloj del juego (10 minutos por movimiento), día y hora en
+pantalla, noche de 18:00 a 06:00 con terreno oscurecido y radio de revelado
+2. Decisiones nuevas (inicio día 1 06:00, efecto de la noche, formato del
+reloj, dormir aplazado a Fase 5) registradas en
+01_WINTERBOUND_MASTER_SPEC.txt sección 5. Valores provisionales: brillo
+nocturno al 45%, cambio instantáneo y día nuevo a medianoche. Se añadió
+Fira Mono (OFL) en assets/fonts porque la fuente por defecto no tiene
+acentos. Resultado / evidencia: en macOS, `cargo test` (12 pruebas),
+`cargo clippy` y build Web correctos; reloj y noche comprobados en Chrome.
+Pendientes: acciones largas y sueño (Fase 5); que el usuario lo pruebe;
+probar en Windows.
+
+Fecha: 2026-12-22 Fase: Fase 3 Cambio de estado: sin cambio (EN CURSO)
+Resumen: El usuario pidió atardecer (17:00-18:00) y amanecer (05:00-06:00)
+graduales y brillo nocturno de 25%; sustituye al 45% y al cambio
+instantáneo de la entrada anterior. Actualizado en
+01_WINTERBOUND_MASTER_SPEC.txt sección 5.
+
+Fecha: 2026-12-22 Fase: Fase 3 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: El usuario pidió cerrar la fase. Resultado / evidencia: en macOS,
+`cargo test` (13 pruebas) y `cargo clippy` correctos. Pendientes: sueño y
+acciones largas (Fase 5); probar en Windows.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

@@ -72,12 +72,12 @@ TIEMPO Y CICLO DÍA/NOCHE
 Objetivo: Implementar el reloj del juego y el coste temporal de las
 acciones.
 
-Backlog: - [ ] Definir la hora exacta de inicio del día y de la noche. -
-[ ] Confirmar duración de movimiento. - [ ] Definir duración de las
-acciones existentes. - [ ] Implementar contador de tiempo. - [ ]
-Implementar conversión a día y hora. - [ ] Implementar transiciones
-día/noche. - [ ] Implementar avance temporal de acciones largas. - [ ]
-Implementar selección de duración del sueño. - [ ] Definir y probar qué
+Backlog: - [x] Definir la hora exacta de inicio del día y de la noche. -
+[x] Confirmar duración de movimiento. - [x] Definir duración de las
+acciones existentes. - [x] Implementar contador de tiempo. - [x]
+Implementar conversión a día y hora. - [x] Implementar transiciones
+día/noche. - [ ] Implementar avance temporal (aplazado a Fase 5) de acciones largas. - [ ]
+Implementar selección de duración (aplazado a Fase 5) del sueño. - [ ] Definir y probar qué (aplazado a Fase 5)
 sistemas avanzan durante el sueño.
 
 Criterio de salida: - Las acciones aprobadas consumen la duración

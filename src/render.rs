@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use crate::camera::pixel_scale;
+use crate::clock::GameClock;
 use crate::fog::{reveal_around_player, Explored};
 use crate::grid::{Biome, Grid, GridPos, Obstacle, Tile};
 use crate::movement::{world_position, Player, TILE_SIZE};
@@ -33,6 +34,15 @@ fn tile_color(tile: Tile) -> Color {
     }
 }
 
+fn lit(color: Color, brightness: f32) -> Color {
+    let c = color.to_srgba();
+    Color::srgb(
+        c.red * brightness,
+        c.green * brightness,
+        c.blue * brightness,
+    )
+}
+
 fn spawn_player(mut commands: Commands, start: Res<PlayerStart>) {
     let PlayerStart(start) = *start;
     commands.spawn((
@@ -52,12 +62,14 @@ fn half_extent(physical_size: UVec2) -> IVec2 {
         + IVec2::splat(2)
 }
 
+#[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
 fn draw_visible_tiles(
     mut commands: Commands,
     mut current: Local<IVec2>,
     windows: Query<&Window>,
     grid: Res<Grid>,
     explored: Res<Explored>,
+    clock: Res<GameClock>,
     players: Query<&GridPos, With<Player>>,
     mut views: Query<(
         Entity,
@@ -107,7 +119,7 @@ fn draw_visible_tiles(
         };
         visibility.set_if_neq(wanted);
         if let Some(tile) = seen {
-            let color = tile_color(tile);
+            let color = lit(tile_color(tile), clock.brightness());
             if sprite.color != color {
                 sprite.color = color;
             }

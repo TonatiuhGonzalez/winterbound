@@ -5,10 +5,13 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 
+use crate::clock::TimeSpent;
 use crate::grid::{Grid, GridPos};
 use crate::input::MoveAction;
 
 pub const TILE_SIZE: f32 = 16.0;
+/// Moverse una casilla cuesta 10 minutos de juego.
+const MOVE_MINUTES: u32 = 10;
 const SLIDE_DURATION: Duration = Duration::from_millis(100);
 
 #[derive(Component)]
@@ -32,7 +35,8 @@ pub struct MovementPlugin;
 
 impl Plugin for MovementPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, (start_moves, slide).chain().in_set(MovementSystems));
+        app.add_message::<TimeSpent>()
+            .add_systems(Update, (start_moves, slide).chain().in_set(MovementSystems));
     }
 }
 
@@ -40,6 +44,7 @@ impl Plugin for MovementPlugin {
 fn start_moves(
     mut commands: Commands,
     mut actions: MessageReader<MoveAction>,
+    mut time_spent: MessageWriter<TimeSpent>,
     grid: Res<Grid>,
     mut players: Query<(Entity, &mut GridPos, Has<Slide>), With<Player>>,
 ) {
@@ -60,6 +65,7 @@ fn start_moves(
         timer: Timer::new(SLIDE_DURATION, TimerMode::Once),
     });
     *pos = target;
+    time_spent.write(TimeSpent(MOVE_MINUTES));
 }
 
 fn slide(
@@ -131,6 +137,15 @@ mod tests {
             app.world().get::<GridPos>(player),
             Some(&GridPos { x: 2, y: 1 })
         );
+    }
+
+    #[test]
+    fn only_successful_moves_spend_time() {
+        let (mut app, _) = app_with_player(GridPos { x: 0, y: 0 });
+        press(&mut app, Direction::Left);
+        assert!(app.world().resource::<Messages<TimeSpent>>().is_empty());
+        press(&mut app, Direction::Right);
+        assert_eq!(app.world().resource::<Messages<TimeSpent>>().len(), 1);
     }
 
     #[test]

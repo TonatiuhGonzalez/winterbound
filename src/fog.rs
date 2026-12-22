@@ -2,10 +2,20 @@
 
 use bevy::prelude::*;
 
+use crate::clock::{ClockSystems, GameClock};
 use crate::grid::{Grid, GridPos};
-use crate::movement::{MovementSystems, Player};
+use crate::movement::Player;
 
-pub const REVEAL_RADIUS: i32 = 3;
+const DAY_RADIUS: i32 = 3;
+const NIGHT_RADIUS: i32 = 2;
+
+fn reveal_radius(clock: GameClock) -> i32 {
+    if clock.is_night() {
+        NIGHT_RADIUS
+    } else {
+        DAY_RADIUS
+    }
+}
 
 #[derive(Resource, Default)]
 pub struct Explored(Vec<bool>);
@@ -17,9 +27,8 @@ impl Explored {
     }
 
     /// Revela un círculo alrededor de `center`.
-    fn reveal(&mut self, grid: &Grid, center: GridPos) {
+    fn reveal(&mut self, grid: &Grid, center: GridPos, r: i32) {
         self.0.resize((grid.width * grid.height) as usize, false);
-        let r = REVEAL_RADIUS;
         for dy in -r..=r {
             for dx in -r..=r {
                 let pos = GridPos {
@@ -39,17 +48,18 @@ pub struct FogPlugin;
 impl Plugin for FogPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Explored>()
-            .add_systems(Update, reveal_around_player.after(MovementSystems));
+            .add_systems(Update, reveal_around_player.after(ClockSystems));
     }
 }
 
 pub fn reveal_around_player(
     grid: Res<Grid>,
+    clock: Res<GameClock>,
     mut explored: ResMut<Explored>,
     players: Query<&GridPos, (With<Player>, Changed<GridPos>)>,
 ) {
     for pos in &players {
-        explored.reveal(&grid, *pos);
+        explored.reveal(&grid, *pos, reveal_radius(*clock));
     }
 }
 
@@ -59,15 +69,23 @@ mod tests {
     use crate::grid::Tile;
 
     #[test]
+    fn night_shortens_the_view() {
+        let mut clock = GameClock::default();
+        assert_eq!(reveal_radius(clock), 3);
+        clock.advance(12 * 60);
+        assert_eq!(reveal_radius(clock), 2);
+    }
+
+    #[test]
     fn explored_tiles_stay_revealed_after_moving_away() {
         let grid = Grid::filled(30, 30, Tile::PLAIN);
         let mut explored = Explored::default();
         let first = GridPos { x: 5, y: 5 };
-        explored.reveal(&grid, first);
+        explored.reveal(&grid, first, DAY_RADIUS);
         assert!(explored.contains(&grid, GridPos { x: 8, y: 5 }));
         assert!(!explored.contains(&grid, GridPos { x: 9, y: 5 }));
         assert!(!explored.contains(&grid, GridPos { x: 8, y: 8 }));
-        explored.reveal(&grid, GridPos { x: 20, y: 20 });
+        explored.reveal(&grid, GridPos { x: 20, y: 20 }, DAY_RADIUS);
         assert!(explored.contains(&grid, first));
     }
 }

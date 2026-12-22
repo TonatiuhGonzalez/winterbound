@@ -1,6 +1,8 @@
 mod camera;
+mod clock;
 mod fog;
 mod grid;
+mod hud;
 mod input;
 mod movement;
 mod render;
@@ -22,6 +24,8 @@ fn main() {
         .add_plugins((
             worldgen::WorldPlugin,
             fog::FogPlugin,
+            clock::ClockPlugin,
+            hud::HudPlugin,
             input::InputPlugin,
             movement::MovementPlugin,
             render::RenderPlugin,
