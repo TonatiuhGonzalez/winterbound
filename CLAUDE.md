@@ -18,8 +18,8 @@ cualquier funcionalidad, consulta en este orden:
 
 ## Stack técnico confirmado
 
-- Lenguaje: Rust, canal stable (sin fijar versión), toolchain MSVC en
-  Windows.
+- Lenguaje: Rust, canal stable (sin fijar versión).
+- Desarrollo en macOS y Windows (en Windows, toolchain MSVC).
 - Motor: Bevy.
 - Plataformas objetivo: Web (prioridad inicial), Android (fase
   futura). No hay build nativo de escritorio como objetivo de

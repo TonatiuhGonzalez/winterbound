@@ -104,8 +104,9 @@ macOS) como objetivo de distribución.
 
 Herramientas de desarrollo: - Claude Code se utilizará como herramienta
 principal de asistencia para programación. - El usuario conserva la
-autoridad sobre decisiones de diseño y arquitectura. - Toolchain de
-Rust en Windows: MSVC. CONFIRMADO. - Versión de Rust: canal stable sin
+autoridad sobre decisiones de diseño y arquitectura. - Entornos de
+desarrollo: macOS y Windows. CONFIRMADO. - Toolchain de Rust en
+Windows: MSVC. CONFIRMADO. - Versión de Rust: canal stable sin
 fijar (actualizado vía rustup). CONFIRMADO.
 
 Audio: - No se incluye audio (música ni efectos de sonido) en el

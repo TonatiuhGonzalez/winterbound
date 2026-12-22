@@ -9,16 +9,17 @@ directorio es la fuente de verdad del diseño, no este README.
 
 ## Requisitos
 
-- Rust (toolchain `stable-x86_64-pc-windows-msvc`), instalado vía
-  [rustup](https://rustup.rs).
+- Rust canal stable, instalado vía [rustup](https://rustup.rs). En
+  Windows, toolchain `stable-x86_64-pc-windows-msvc`.
 - Target `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`).
 - [Trunk](https://trunkrs.dev/) para builds/servidor de desarrollo Web
   (`cargo install trunk`).
-- Visual Studio Build Tools (componente C++ / MSVC).
+- En Windows: Visual Studio Build Tools (componente C++ / MSVC).
+- En macOS: Command Line Tools de Xcode (`xcode-select --install`).
 
 ## Comandos
 
-- Ejecutar nativo (desarrollo rápido en Windows): `cargo run`
+- Ejecutar nativo (desarrollo rápido en macOS o Windows): `cargo run`
 - Compilar: `cargo build`
 - Formatear: `cargo fmt`
 - Lint: `cargo clippy`

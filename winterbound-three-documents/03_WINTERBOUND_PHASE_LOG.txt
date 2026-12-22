@@ -275,5 +275,15 @@ sin hallazgos. Checkboxes de Fase 0 marcados en 02_WINTERBOUND_PHASES.txt.
 Pendientes: Instalar `trunk` cuando se quiera probar el build Web;
 decidir si se hace el commit inicial del repositorio.
 
+Fecha: 2026-12-21 Fase: Fase 0 (ya COMPLETADA) Cambio de estado: sin cambio
+Resumen: El usuario indicó que trabajará tanto en macOS como en Windows.
+Se instaló Rust stable en la Mac (aarch64-apple-darwin, rustc 1.100.1) con
+el target wasm32-unknown-unknown. Resultado / evidencia: en macOS,
+`cargo build --locked`, `cargo fmt --check` y `cargo clippy --locked`
+terminaron correctamente, sin cambios en Cargo.lock.
+01_WINTERBOUND_MASTER_SPEC.txt sección 3 actualizada (entornos de
+desarrollo); CLAUDE.md y README.md ajustados. Pendientes: instalar `trunk`
+y probar el build Web.
+
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:
