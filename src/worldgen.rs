@@ -13,6 +13,7 @@ const FOREST_SHARE: f32 = 0.30;
 // Valores provisionales: las densidades aún no están definidas.
 const TREE_DENSITY: f32 = 0.25;
 const ROCK_DENSITY: f32 = 0.02;
+const BUSH_DENSITY: f32 = 0.04;
 
 /// Tamaño de las manchas de bioma, en casillas (provisional).
 const PATCH_SIZE: f32 = 40.0;
@@ -32,13 +33,20 @@ impl Plugin for WorldPlugin {
 }
 
 fn create_world(mut commands: Commands) {
+    let (grid, start) = new_world();
+    commands.insert_resource(PlayerStart(start));
+    commands.insert_resource(grid);
+}
+
+/// Mapa con una semilla nueva y su punto de partida.
+pub fn new_world() -> (Grid, GridPos) {
     let seed = web_time::SystemTime::now()
         .duration_since(web_time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos() as u64);
     info!("Semilla del mundo: {seed}");
     let grid = generate(seed, MAP_SIZE, MAP_SIZE);
-    commands.insert_resource(PlayerStart(find_start(&grid)));
-    commands.insert_resource(grid);
+    let start = find_start(&grid);
+    (grid, start)
 }
 
 pub fn generate(seed: u64, width: i32, height: i32) -> Grid {
@@ -70,6 +78,8 @@ pub fn generate(seed: u64, width: i32, height: i32) -> Grid {
             Some(Obstacle::Rock)
         } else if biome == Biome::SnowForest && random(seed ^ 4, pos.x, pos.y) < TREE_DENSITY {
             Some(Obstacle::Tree)
+        } else if biome == Biome::SnowForest && random(seed ^ 5, pos.x, pos.y) < BUSH_DENSITY {
+            Some(Obstacle::Bush)
         } else {
             None
         };
@@ -175,7 +185,7 @@ mod tests {
         assert!((share(Biome::SnowForest) - 0.30).abs() < 0.01);
         assert!((share(Biome::SnowPlain) - 0.60).abs() < 0.01);
         assert!(all.iter().all(|t| match t.obstacle {
-            Some(Obstacle::Tree) => t.biome == Biome::SnowForest,
+            Some(Obstacle::Tree | Obstacle::Bush) => t.biome == Biome::SnowForest,
             Some(Obstacle::Rock) => t.biome != Biome::FrozenWater,
             None => true,
         }));

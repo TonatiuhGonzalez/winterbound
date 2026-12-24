@@ -1,11 +1,15 @@
 mod camera;
 mod clock;
 mod fog;
+mod gathering;
 mod grid;
 mod hud;
 mod input;
+mod inventory;
 mod movement;
 mod render;
+mod restart;
+mod survival;
 mod worldgen;
 
 use bevy::prelude::*;
@@ -27,9 +31,13 @@ fn main() {
             clock::ClockPlugin,
             hud::HudPlugin,
             input::InputPlugin,
+            inventory::InventoryPlugin,
+            gathering::GatheringPlugin,
             movement::MovementPlugin,
             render::RenderPlugin,
             camera::CameraPlugin,
+            survival::SurvivalPlugin,
+            restart::RestartPlugin,
         ))
         .run();
 }

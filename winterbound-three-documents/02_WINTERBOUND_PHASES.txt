@@ -90,12 +90,12 @@ RECURSOS E INVENTARIO
 
 Objetivo: Permitir recolectar, almacenar y administrar recursos.
 
-Backlog: - [ ] Aprobar catálogo inicial de recursos. - [ ] Definir
-cantidades y reglas de nodos. - [ ] Diseñar inventario. - [ ] Definir
-capacidad, apilamiento y límites si aplica. - [ ] Implementar
-recolección de madera. - [ ] Implementar recolección de piedra. - [ ]
+Backlog: - [x] Aprobar catálogo inicial de recursos. - [x] Definir
+cantidades y reglas de nodos. - [x] Diseñar inventario. - [x] Definir
+capacidad, apilamiento y límites si aplica. - [x] Implementar
+recolección de madera. - [x] Implementar recolección de piedra. - [x]
 Implementar recolección de bayas. - [ ] Implementar recursos obtenidos
-mediante caza cuando exista el sistema de caza. - [ ] Implementar
+mediante caza cuando exista el sistema de caza. (aplazado a Fase 7) - [x] Implementar
 mensajes y feedback de recolección.
 
 Criterio de salida: - El jugador puede recolectar los recursos aprobados
@@ -107,14 +107,15 @@ SUPERVIVENCIA Y CLIMA
 
 Objetivo: Implementar las reglas de supervivencia en el entorno frío.
 
-Backlog: - [ ] Aprobar atributos y necesidades del jugador. - [ ]
-Definir modelo de temperatura y exposición. - [ ] Definir reglas de daño
-y recuperación. - [ ] Implementar salud. - [ ] Implementar
-frío/temperatura. - [ ] Implementar necesidades adicionales solo si se
-aprueban. - [ ] Definir fuentes de calor y consumo de combustible. - [ ]
-Implementar refugios y protección térmica. - [ ] Implementar
-consecuencias de pasar la noche sin protección. - [ ] Implementar muerte
-permanente y estado de fin de partida.
+Backlog: - [x] Aprobar atributos y necesidades del jugador. - [x]
+Definir modelo de temperatura y exposición. - [x] Definir reglas de daño
+y recuperación. - [x] Implementar salud. - [x] Implementar
+frío/temperatura. - [x] Implementar necesidades adicionales solo si se
+aprueban (hambre, energía y sueño). - [ ] Definir fuentes de calor y
+consumo de combustible. (aplazado a Fase 6) - [ ] Implementar refugios y
+protección térmica. (aplazado a Fase 6) - [x] Implementar consecuencias
+de pasar la noche sin protección. - [x] Implementar muerte permanente y
+estado de fin de partida.
 
 Criterio de salida: - Las reglas de supervivencia aprobadas funcionan y
 pueden probarse. - La muerte termina la partida de acuerdo con la

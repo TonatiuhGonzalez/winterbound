@@ -263,15 +263,33 @@ exactas: POR DEFINIR. - Si la comida u objetos curativos también
 recuperan salud directamente: POR DEFINIR (no asumir que sí sin
 aprobación).
 
-Sistemas/valores que siguen POR DEFINIR: - Atributos exactos del
-jugador (más allá de las necesidades ya confirmadas). - Valor máximo de
-salud y reglas de daño detalladas. - Rango de valores y umbral exacto
-del modelo de temperatura corporal. - Reglas de hambre y energía: tasas
-de consumo, qué pasa al llegar a cero, cómo se recuperan. - Velocidad y
-tasa exacta de pérdida de salud por frío. - Magnitud exacta de
-mitigación de ropa/refugios/fuentes de calor. - Condiciones y tasas
-exactas de recuperación pasiva de salud. - Si la comida/objetos
-curativos recuperan salud directamente.
+Valores de Fase 5 (CONFIRMADOS):
+- Salud y temperatura corporal: de 0 a 100. La salud baja cuando la
+  temperatura es menor que 30.
+- Noche sin fuego ("mortal"): la temperatura baja 20 por hora y, por
+  debajo de 30, la salud baja 15 por hora.
+- En Fase 5 no hay ninguna fuente de calor; fogata y refugios llegan en
+  Fase 6.
+- Hambre: barra de 0 a 100 que se vacía en 24 horas de juego. Se come
+  desde el inventario; cada baya recupera 5. En 0 se pierden 5 de salud
+  por hora.
+- Energía: de 0 a 100. Gasto: caminar 1 por cada 2 pasos, recolectar arbusto 4, cada golpe
+  a un árbol 6, cada golpe a una roca 8. Con energía en 0, cada acción
+  tarda el doble. Cada hora dormida recupera 12; 8 horas seguidas
+  recuperan las 100.
+- De día (06:00-18:00) la temperatura sube 20 por hora. La salud sube 5
+  por hora si la temperatura es 30 o más y el hambre no está en 0.
+- Dormir: tecla Z y después un número 1-9 (horas), a cualquier hora.
+  Durante el sueño siguen actuando frío y hambre; el personaje despierta
+  solo cuando el frío empieza a hacer daño.
+- Comer: con el panel de inventario abierto (I), tecla C; no gasta tiempo.
+- Muerte: pantalla con causa, tiempo sobrevivido y recursos; Enter empieza
+  una partida nueva en otro mundo.
+
+Sistemas/valores que siguen POR DEFINIR:
+- Atributos del jugador más allá de las necesidades ya confirmadas.
+- Magnitud de mitigación de ropa, refugios y fuentes de calor (Fase 6).
+- Si la comida u objetos curativos recuperan salud directamente.
 
 ============================================================ 7. RECURSOS
 ============================================================
@@ -293,6 +311,25 @@ slots). CONFIRMADO. - Los recursos se apilan (varias unidades del
 mismo tipo cuentan como una sola entrada hasta un máximo por pila).
 CONFIRMADO. - El valor exacto del límite de peso y el tamaño máximo de
 pila: POR DEFINIR.
+
+Recolección y peso (Fase 4): - El jugador mira hacia la última flecha
+pulsada (aunque el paso esté bloqueado) y con la tecla E recolecta la
+casilla de enfrente. CONFIRMADO. - La recolección es por golpes: cada
+pulsación de E es un golpe que quita una porción de la "vida" del recurso y
+gasta 10 minutos. CONFIRMADO. - Árbol: 3 golpes, da 2 + 2 + 1 de madera.
+Roca: 4 golpes, da 1 + 1 + 1 de piedra y el cuarto golpe solo la agota.
+Arbusto: 1 golpe, 3 bayas. CONFIRMADO. - El daño de un recurso se conserva
+aunque el jugador se aleje. - Barra de vida: solo se ve en recursos ya
+golpeados que estén en una casilla contigua (4 direcciones). CONFIRMADO.
+- Las bayas salen de arbustos en el bosque,
+que bloquean el paso. CONFIRMADO. - Densidad de arbustos: POR DEFINIR. -
+Peso por unidad: madera 2, piedra 3, bayas 0.5. CONFIRMADO. - Capacidad
+máxima: 50. CONFIRMADO. - Máximo por pila: 99. CONFIRMADO. - Si la porción
+de un golpe no cabe entera, se toma lo que quepa y el resto se pierde; el
+golpe cuenta y gasta su tiempo. CONFIRMADO. Si no cabe ni una unidad, el
+golpe no se da. - Inventario: panel que se abre y
+cierra con I; abierto, el jugador no se mueve. CONFIRMADO. - Carbón: se
+fabrica a partir de madera (receta en Fase 6). CONFIRMADO.
 
 Combustible nocturno: - Tanto la madera como el carbón sirven como
 combustible para generar calor durante la noche. CONFIRMADO. - La
@@ -415,15 +452,10 @@ Mapeo táctil de controles para Android (fase futura). 3. (Resuelto: mapa de 600
 y de visibilidad de entidades. 5. Riesgo concreto de cruzar agua
 helada. 6. En qué biomas aparecen las rocas de piedra y con qué
 frecuencia. 7. Distribución del resto de recursos dentro de cada bioma.
-8. Duración de cada acción individual distinta al movimiento (ya
-confirmado en 10 min/casilla); si las acciones largas se pueden
-interrumpir; cómo se resuelven eventos a mitad de una acción larga. 9.
-Valor máximo de salud y reglas de daño detalladas. 10. Rango de
-valores y umbral exacto del modelo de temperatura corporal. 11. Tasas
-exactas de pérdida/consumo (frío, hambre, energía) y de recuperación
-pasiva de salud. 12. Magnitud exacta de mitigación de ropa/refugios/
-fuentes de calor. 13. Si la comida/objetos curativos recuperan salud
-directamente. 14. Cantidad por nodo y frecuencia de reaparición de
+8. Duración de fabricar y construir; si las acciones largas se pueden
+interrumpir. 9-11. (Resuelto en Fase 5, ver sección 6.) 12. Magnitud
+exacta de mitigación de ropa/refugios/fuentes de calor. 13. Si la
+comida/objetos curativos recuperan salud directamente. 14. Cantidad por nodo y frecuencia de reaparición de
 recursos; procesamiento de alimentos; origen exacto del carbón; peso
 máximo de inventario y tamaño de pila. 15. Recetas, cantidades y
 duraciones de crafting; qué recetas son básicas vs. avanzadas y

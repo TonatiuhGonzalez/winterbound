@@ -1,0 +1,144 @@
+//! Inventario con límite de peso y recursos apilables.
+
+use bevy::prelude::*;
+
+use crate::input::ToggleInventory;
+use crate::survival::Mode;
+
+/// Los pesos se guardan en medias unidades para evitar decimales.
+const CAPACITY: u32 = 100;
+const MAX_STACK: u32 = 99;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Item {
+    Wood,
+    Stone,
+    Berries,
+}
+
+impl Item {
+    pub const ALL: [Item; 3] = [Item::Wood, Item::Stone, Item::Berries];
+
+    fn half_weight(self) -> u32 {
+        match self {
+            Item::Wood => 4,
+            Item::Stone => 6,
+            Item::Berries => 1,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Item::Wood => "madera",
+            Item::Stone => "piedra",
+            Item::Berries => "bayas",
+        }
+    }
+}
+
+#[derive(Resource, Default)]
+pub struct Inventory {
+    counts: [u32; 3],
+}
+
+impl Inventory {
+    pub fn count(&self, item: Item) -> u32 {
+        self.counts[item as usize]
+    }
+
+    fn half_weight(&self) -> u32 {
+        Item::ALL
+            .iter()
+            .map(|&item| self.count(item) * item.half_weight())
+            .sum()
+    }
+
+    /// Añade lo que quepa y devuelve cuántas unidades entraron.
+    pub fn add(&mut self, item: Item, quantity: u32) -> u32 {
+        let free = CAPACITY - self.half_weight();
+        let added = quantity.min(free / item.half_weight());
+        self.counts[item as usize] += added;
+        added
+    }
+
+    /// Quita una unidad; `false` si no queda ninguna.
+    pub fn remove(&mut self, item: Item) -> bool {
+        let count = &mut self.counts[item as usize];
+        let had = *count > 0;
+        *count = count.saturating_sub(1);
+        had
+    }
+
+    /// Texto del panel: una línea por pila y el peso total.
+    pub fn summary(&self) -> String {
+        let mut lines = vec!["Inventario".to_string(), String::new()];
+        for item in Item::ALL {
+            let mut left = self.count(item);
+            while left > 0 {
+                let stack = left.min(MAX_STACK);
+                lines.push(format!("{} x{stack}", item.name()));
+                left -= stack;
+            }
+        }
+        if lines.len() == 2 {
+            lines.push("(vacío)".to_string());
+        }
+        lines.push(String::new());
+        lines.push(format!(
+            "Peso {} / {}",
+            self.half_weight() as f32 / 2.0,
+            CAPACITY / 2
+        ));
+        lines.join("\n")
+    }
+}
+
+/// Con el panel abierto el jugador no actúa y el tiempo no avanza.
+#[derive(Resource, Default)]
+pub struct InventoryOpen(pub bool);
+
+pub struct InventoryPlugin;
+
+impl Plugin for InventoryPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<Inventory>()
+            .init_resource::<InventoryOpen>()
+            .init_resource::<Mode>()
+            .add_systems(PreUpdate, toggle.after(bevy::input::InputSystems));
+    }
+}
+
+fn toggle(
+    mut actions: MessageReader<ToggleInventory>,
+    mode: Res<Mode>,
+    mut open: ResMut<InventoryOpen>,
+) {
+    for _ in actions.read() {
+        if *mode == Mode::Playing {
+            open.0 = !open.0;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn takes_only_what_fits() {
+        let mut inventory = Inventory::default();
+        assert_eq!(inventory.add(Item::Wood, 23), 23);
+        assert_eq!(inventory.add(Item::Wood, 5), 2);
+        assert_eq!(inventory.count(Item::Wood), 25);
+        assert_eq!(inventory.add(Item::Berries, 3), 0);
+    }
+
+    #[test]
+    fn stacks_split_at_ninety_nine() {
+        let mut inventory = Inventory::default();
+        inventory.add(Item::Berries, 100);
+        let summary = inventory.summary();
+        assert!(summary.contains("bayas x99\nbayas x1\n"));
+        assert!(summary.ends_with("Peso 50 / 50"));
+    }
+}

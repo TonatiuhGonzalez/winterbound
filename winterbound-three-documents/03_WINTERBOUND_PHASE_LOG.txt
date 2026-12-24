@@ -15,9 +15,9 @@ BLOQUEADA, PAUSADA, COMPLETADA.
 ============================================================ RESUMEN
 GENERAL ============================================================
 
-Fase actual: Fase 4 (decisiones en curso). Fases 0, 1 y 3 COMPLETADAS;
-Fase 2 PAUSADA. Fases 5 a 9 sin código todavía. Última actualización:
-2026-12-22. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
+Fase actual: Fase 6 (sin empezar). Fases 0, 1, 3, 4 y 5 COMPLETADAS;
+Fase 2 PAUSADA. Fases 6 a 9 sin código todavía. Última actualización:
+2026-12-24. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
 (público). Rama principal de desarrollo: main.
 
 ============================================================ FASE 0 —
@@ -135,8 +135,8 @@ procesan exactamente durante el sueño (depende de Fase 5). Notas:
 RECURSOS E INVENTARIO
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
-Fecha de inicio: 2026-12-15 Fecha de cierre: Responsable: Commits / PR:
+Estado: COMPLETADA (recursos de caza aplazados a Fase 7)
+Fecha de inicio: 2026-12-15 Fecha de cierre: 2026-12-23 Responsable: Commits / PR:
 Resultado: Catálogo inicial ampliado con pieles/cuero y carbón.
 Inventario confirmado con límite por peso/capacidad total y recursos
 apilables. Combustible nocturno confirmado: madera y carbón (piedra no
@@ -151,8 +151,8 @@ alimentos, y biomas/frecuencia exacta de aparición de piedra. Notas:
 SUPERVIVENCIA Y CLIMA
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
-Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Estado: COMPLETADA (fuentes de calor y refugios aplazados a Fase 6)
+Fecha de inicio: 2026-12-20 Fecha de cierre: 2026-12-24 Responsable: Commits / PR:
 Resultado: Necesidades del jugador confirmadas (salud, frío/temperatura,
 hambre, energía/estamina; sed sigue sin aprobarse). Modelo de salud
 confirmado (puntos numéricos). Pérdida de salud por frío confirmada
@@ -373,6 +373,60 @@ Fecha: 2026-12-22 Fase: Fase 3 Cambio de estado: EN CURSO -> COMPLETADA
 Resumen: El usuario pidió cerrar la fase. Resultado / evidencia: en macOS,
 `cargo test` (13 pruebas) y `cargo clippy` correctos. Pendientes: sueño y
 acciones largas (Fase 5); probar en Windows.
+
+Fecha: 2026-12-22 Fase: Fase 4 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Recolección con E de la casilla de enfrente (madera,
+piedra, bayas), arbustos en el bosque, inventario con peso y pilas, panel
+con I y avisos. Decisiones nuevas registradas en
+01_WINTERBOUND_MASTER_SPEC.txt sección 7. Valores provisionales: arbustos
+en 4% del bosque, aviso visible 2 segundos; si no cabe ni una unidad no se
+destruye el recurso. Resultado / evidencia: en macOS, `cargo test` (17
+pruebas), `cargo clippy` y build Web correctos; recolección y panel
+comprobados en Chrome. Pendientes: recursos de caza (Fase 7); carbón (Fase
+6); forma de soltar o consumir recursos; que el usuario lo pruebe; probar
+en Windows.
+
+Fecha: 2026-12-22 Fase: Fase 4 Cambio de estado: sin cambio (EN CURSO)
+Resumen: El usuario pidió que recolectar no sea instantáneo: golpes por
+recurso (árbol 3, roca 4, arbusto 1), 10 minutos por golpe, mismos totales
+repartidos por golpe y barra de vida visible solo en recursos contiguos ya
+golpeados. Sustituye a la recolección de una sola vez de la entrada
+anterior. Actualizado en 01_WINTERBOUND_MASTER_SPEC.txt sección 7. Resultado / evidencia: en macOS, `cargo test` (19
+pruebas) y `cargo clippy` correctos; barra y golpes sobre una roca
+comprobados en Chrome. Pendientes: que el usuario lo pruebe; probar en
+Windows.
+
+Fecha: 2026-12-23 Fase: Fase 4 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: El usuario probó la recolección por golpes, la dio por buena y
+pidió cerrar la fase y continuar con la 5. Resultado / evidencia: en macOS,
+`cargo test` (19 pruebas) y `cargo clippy` correctos. Pendientes: recursos
+de caza (Fase 7); carbón (Fase 6); soltar o consumir recursos; probar en
+Windows.
+
+Fecha: 2026-12-23 Fase: Fase 5 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Salud, temperatura, hambre, energía, dormir (Z), comer
+(panel I, C), muerte y partida nueva. Decisiones nuevas registradas en
+01_WINTERBOUND_MASTER_SPEC.txt sección 6. El usuario decidió no tener
+ninguna fuente de calor hasta Fase 6, así que hoy toda partida termina la
+primera noche. Interpretaciones a revisar: la salud se recupera siempre que
+temperatura >= 30 y hambre > 0 (también a primera hora de la noche); con
+frío no se puede empezar a dormir; no se come con el hambre llena.
+Resultado / evidencia: en macOS, `cargo test` (25 pruebas) y `cargo
+clippy` correctos; dormir, despertar por frío, muerte y partida nueva
+comprobados en Chrome. Pendientes: fogata y refugios (Fase 6); menú
+principal y guardado; que el usuario lo pruebe; probar en Windows.
+
+Fecha: 2026-12-23 Fase: Fase 5 Cambio de estado: sin cambio (EN CURSO)
+Resumen: El usuario cambió el hambre (se vacía en 24 horas en vez de 48) y
+el gasto al caminar (1 de energía cada 2 pasos en vez de 2 por paso).
+Actualizado en 01_WINTERBOUND_MASTER_SPEC.txt sección 6.
+
+Fecha: 2026-12-24 Fase: Fase 5 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: El usuario pidió cerrar la fase, hacer commit y push. Resultado /
+evidencia: en macOS, `cargo test` (26 pruebas) y `cargo clippy` correctos.
+Pendientes: fogata y refugios (Fase 6); menú principal y guardado; la baya
+sigue recuperando 5 puntos de hambre (se propuso 10, sin respuesta); probar
+en Windows.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

@@ -56,9 +56,13 @@ pub fn reveal_around_player(
     grid: Res<Grid>,
     clock: Res<GameClock>,
     mut explored: ResMut<Explored>,
-    players: Query<&GridPos, (With<Player>, Changed<GridPos>)>,
+    players: Query<Ref<GridPos>, With<Player>>,
 ) {
-    for pos in &players {
+    // También al cambiar la hora: el radio depende de ella.
+    for pos in players
+        .iter()
+        .filter(|p| p.is_changed() || clock.is_changed())
+    {
         explored.reveal(&grid, *pos, reveal_radius(*clock));
     }
 }

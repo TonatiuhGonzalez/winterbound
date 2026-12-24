@@ -1,0 +1,229 @@
+//! Recolección de la casilla que el jugador tiene enfrente.
+
+use std::collections::HashMap;
+
+use bevy::prelude::*;
+
+use crate::clock::{ClockSystems, TimeSpent};
+use crate::grid::{Grid, GridPos, Obstacle, Tile};
+use crate::input::GatherAction;
+use crate::inventory::{Inventory, InventoryOpen, Item};
+use crate::movement::{Facing, MovementSystems, Player};
+use crate::survival::{Mode, Needs};
+
+/// Aviso breve para el jugador.
+#[derive(Message, Clone, Debug)]
+pub struct Feedback(pub String);
+
+/// Minutos del juego que cuesta cada golpe.
+const HIT_MINUTES: u32 = 10;
+
+/// Recurso y cantidad que da cada golpe; su longitud son los golpes que aguanta.
+fn harvest(obstacle: Obstacle) -> (Item, &'static [u32]) {
+    match obstacle {
+        Obstacle::Tree => (Item::Wood, &[2, 2, 1]),
+        Obstacle::Rock => (Item::Stone, &[1, 1, 1, 0]),
+        Obstacle::Bush => (Item::Berries, &[3]),
+    }
+}
+
+/// Energía que cuesta cada golpe.
+fn energy_cost(obstacle: Obstacle) -> u32 {
+    match obstacle {
+        Obstacle::Tree => 6,
+        Obstacle::Rock => 8,
+        Obstacle::Bush => 4,
+    }
+}
+
+/// Golpes recibidos por cada recurso que sigue en pie.
+#[derive(Resource, Default)]
+pub struct Damage(HashMap<GridPos, usize>);
+
+impl Damage {
+    /// Fracción de vida de un recurso ya golpeado; `None` si está intacto.
+    pub fn health(&self, grid: &Grid, pos: GridPos) -> Option<f32> {
+        let hits = *self.0.get(&pos)?;
+        let (_, portions) = harvest(grid.tile(pos)?.obstacle?);
+        Some(1.0 - hits as f32 / portions.len() as f32)
+    }
+}
+
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct GatheringSystems;
+
+pub struct GatheringPlugin;
+
+impl Plugin for GatheringPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<Damage>()
+            .init_resource::<Mode>()
+            .init_resource::<Needs>()
+            .add_message::<Feedback>()
+            .add_message::<TimeSpent>()
+            .add_systems(
+                Update,
+                gather
+                    .in_set(GatheringSystems)
+                    .after(MovementSystems)
+                    .before(ClockSystems),
+            );
+    }
+}
+
+#[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
+fn gather(
+    mut actions: MessageReader<GatherAction>,
+    open: Res<InventoryOpen>,
+    mut grid: ResMut<Grid>,
+    mut inventory: ResMut<Inventory>,
+    mut damage: ResMut<Damage>,
+    mode: Res<Mode>,
+    mut needs: ResMut<Needs>,
+    players: Query<(&GridPos, &Facing), With<Player>>,
+    mut time_spent: MessageWriter<TimeSpent>,
+    mut feedback: MessageWriter<Feedback>,
+) {
+    if actions.read().count() == 0 || open.0 || *mode != Mode::Playing {
+        return;
+    }
+    let Ok((pos, facing)) = players.single() else {
+        return;
+    };
+    let target = pos.step(facing.0);
+    let Some(Tile {
+        biome,
+        obstacle: Some(obstacle),
+    }) = grid.tile(target)
+    else {
+        feedback.write(Feedback("No hay nada que recolectar".into()));
+        return;
+    };
+
+    let (item, portions) = harvest(obstacle);
+    let hits = damage.0.get(&target).copied().unwrap_or(0);
+    let quantity = portions[hits];
+    let added = inventory.add(item, quantity);
+    // Si no cabe ni una unidad de la porción, el golpe no se da.
+    if quantity > 0 && added == 0 {
+        feedback.write(Feedback("Inventario lleno".into()));
+        return;
+    }
+    if hits + 1 == portions.len() {
+        damage.0.remove(&target);
+        grid.set(
+            target,
+            Tile {
+                biome,
+                obstacle: None,
+            },
+        );
+    } else {
+        damage.0.insert(target, hits + 1);
+    }
+    time_spent.write(TimeSpent(needs.act(HIT_MINUTES, energy_cost(obstacle))));
+    if quantity > 0 {
+        let lost = if added < quantity {
+            " (no cabía más)"
+        } else {
+            ""
+        };
+        feedback.write(Feedback(format!("+{added} {}{lost}", item.name())));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::grid::{Biome, Direction};
+
+    const TARGET: GridPos = GridPos { x: 1, y: 2 };
+
+    fn app_facing(obstacle: Obstacle) -> App {
+        let mut grid = Grid::filled(3, 3, Tile::PLAIN);
+        grid.set(
+            TARGET,
+            Tile {
+                biome: Biome::SnowForest,
+                obstacle: Some(obstacle),
+            },
+        );
+        let mut app = App::new();
+        app.add_plugins(GatheringPlugin)
+            .add_message::<GatherAction>()
+            .init_resource::<Inventory>()
+            .init_resource::<InventoryOpen>()
+            .insert_resource(grid);
+        app.world_mut()
+            .spawn((Player, GridPos { x: 1, y: 1 }, Facing(Direction::Up)));
+        app
+    }
+
+    fn press(app: &mut App) {
+        app.world_mut().write_message(GatherAction);
+        app.update();
+    }
+
+    fn standing(app: &App) -> bool {
+        !app.world().resource::<Grid>().is_walkable(TARGET)
+    }
+
+    fn health(app: &App) -> Option<f32> {
+        let world = app.world();
+        world
+            .resource::<Damage>()
+            .health(world.resource::<Grid>(), TARGET)
+    }
+
+    fn count(app: &App, item: Item) -> u32 {
+        app.world().resource::<Inventory>().count(item)
+    }
+
+    #[test]
+    fn a_tree_falls_on_the_third_hit() {
+        let mut app = app_facing(Obstacle::Tree);
+        assert_eq!(health(&app), None);
+        press(&mut app);
+        assert_eq!(count(&app, Item::Wood), 2);
+        assert_eq!(health(&app), Some(1.0 - 1.0 / 3.0));
+        press(&mut app);
+        assert!(standing(&app));
+        press(&mut app);
+        assert!(!standing(&app));
+        assert_eq!(count(&app, Item::Wood), 5);
+        assert_eq!(health(&app), None);
+    }
+
+    #[test]
+    fn a_rock_takes_four_hits_and_gives_three_stone() {
+        let mut app = app_facing(Obstacle::Rock);
+        for _ in 0..3 {
+            press(&mut app);
+        }
+        assert!(standing(&app));
+        assert_eq!(health(&app), Some(0.25));
+        press(&mut app);
+        assert!(!standing(&app));
+        assert_eq!(count(&app, Item::Stone), 3);
+    }
+
+    #[test]
+    fn a_bush_is_gathered_in_one_hit() {
+        let mut app = app_facing(Obstacle::Bush);
+        press(&mut app);
+        assert!(!standing(&app));
+        assert_eq!(count(&app, Item::Berries), 3);
+    }
+
+    #[test]
+    fn a_full_inventory_leaves_the_tree_untouched() {
+        let mut app = app_facing(Obstacle::Tree);
+        app.world_mut()
+            .resource_mut::<Inventory>()
+            .add(Item::Wood, 25);
+        press(&mut app);
+        assert!(standing(&app));
+        assert_eq!(health(&app), None);
+        assert!(app.world().resource::<Messages<TimeSpent>>().is_empty());
+    }
+}

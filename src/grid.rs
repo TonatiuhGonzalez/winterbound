@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 /// Coordenada de una casilla.
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct GridPos {
     pub x: i32,
     pub y: i32,
@@ -45,6 +45,7 @@ pub enum Biome {
 pub enum Obstacle {
     Tree,
     Rock,
+    Bush,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -3,38 +3,113 @@
 use bevy::prelude::*;
 
 use crate::clock::{ClockSystems, GameClock};
+use crate::gathering::Feedback;
+use crate::inventory::{Inventory, InventoryOpen, Item};
+use crate::survival::{Mode, Needs, SurvivalSystems};
 
 /// Fira Mono completa (licencia en `assets/fonts/OFL.txt`): la fuente por
 /// defecto de Bevy no incluye acentos.
 const FONT: &[u8] = include_bytes!("../assets/fonts/FiraMono-Regular.ttf");
 
+/// Segundos reales que dura un aviso en pantalla.
+const FEEDBACK_SECONDS: f32 = 2.0;
+
 #[derive(Component)]
 struct ClockText;
+
+#[derive(Component)]
+struct FeedbackText(Timer);
+
+#[derive(Component)]
+struct InventoryPanel;
+
+#[derive(Component)]
+struct NeedsText;
+
+/// Pantalla central: pregunta de sueño y fin de partida.
+#[derive(Component)]
+struct Overlay;
+
+#[derive(Component)]
+struct OverlayText;
 
 pub struct HudPlugin;
 
 impl Plugin for HudPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, spawn_clock)
-            .add_systems(Update, update_clock.after(ClockSystems));
+        app.add_systems(Startup, spawn_hud).add_systems(
+            Update,
+            (
+                update_clock.after(ClockSystems),
+                update_feedback.after(SurvivalSystems),
+                update_inventory.after(SurvivalSystems),
+                update_needs.after(SurvivalSystems),
+                update_overlay.after(SurvivalSystems),
+            ),
+        );
     }
 }
 
-fn spawn_clock(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
+fn spawn_hud(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
+    let font = fonts.add(Font::from_bytes(FONT.to_vec()));
+    let text_font = |size| TextFont {
+        font: font.clone().into(),
+        font_size: FontSize::Px(size),
+        ..default()
+    };
+    let corner = |top: Val, bottom: Val| Node {
+        position_type: PositionType::Absolute,
+        top,
+        bottom,
+        left: px(12),
+        ..default()
+    };
     commands.spawn((
         ClockText,
         Text::default(),
-        TextFont {
-            font: fonts.add(Font::from_bytes(FONT.to_vec())).into(),
-            font_size: FontSize::Px(24.0),
+        text_font(24.0),
+        corner(px(12), Val::Auto),
+    ));
+    commands.spawn((
+        NeedsText,
+        Text::default(),
+        text_font(20.0),
+        corner(px(44), Val::Auto),
+    ));
+    commands.spawn((
+        Overlay,
+        Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            height: percent(100),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
             ..default()
         },
+        BackgroundColor(Color::NONE),
+        GlobalZIndex(1),
+        Visibility::Hidden,
+        children![(OverlayText, Text::default(), text_font(24.0))],
+    ));
+    commands.spawn((
+        FeedbackText(Timer::from_seconds(FEEDBACK_SECONDS, TimerMode::Once)),
+        Text::default(),
+        text_font(20.0),
+        corner(Val::Auto, px(12)),
+    ));
+    commands.spawn((
+        InventoryPanel,
+        Text::default(),
+        text_font(20.0),
         Node {
             position_type: PositionType::Absolute,
             top: px(12),
-            left: px(12),
+            right: px(12),
+            padding: UiRect::all(px(16)),
             ..default()
         },
+        BackgroundColor(Color::srgba(0.05, 0.05, 0.08, 0.92)),
+        Visibility::Hidden,
     ));
 }
 
@@ -43,6 +118,100 @@ fn update_clock(clock: Res<GameClock>, mut texts: Query<&mut Text, With<ClockTex
         let label = clock.label();
         if text.0 != label {
             text.0 = label;
+        }
+    }
+}
+
+fn update_feedback(
+    time: Res<Time>,
+    mut messages: MessageReader<Feedback>,
+    mut texts: Query<(&mut Text, &mut FeedbackText)>,
+) {
+    let latest = messages.read().last();
+    for (mut text, mut feedback) in &mut texts {
+        if let Some(Feedback(message)) = latest {
+            text.0 = message.clone();
+            feedback.0.reset();
+        } else if feedback.0.tick(time.delta()).just_finished() {
+            text.0.clear();
+        }
+    }
+}
+
+fn update_inventory(
+    open: Res<InventoryOpen>,
+    inventory: Res<Inventory>,
+    mut panels: Query<(&mut Text, &mut Visibility), With<InventoryPanel>>,
+) {
+    for (mut text, mut visibility) in &mut panels {
+        visibility.set_if_neq(if open.0 {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+        let summary = format!("{}\n\nC: comer una baya", inventory.summary());
+        if text.0 != summary {
+            text.0 = summary;
+        }
+    }
+}
+
+fn update_needs(needs: Res<Needs>, mut texts: Query<&mut Text, With<NeedsText>>) {
+    let label = format!(
+        "Salud {}  Temp. {}  Hambre {}  Energía {}",
+        needs.health(),
+        needs.temperature(),
+        needs.hunger(),
+        needs.energy()
+    );
+    for mut text in &mut texts {
+        if text.0 != label {
+            text.0 = label.clone();
+        }
+    }
+}
+
+fn update_overlay(
+    mode: Res<Mode>,
+    needs: Res<Needs>,
+    inventory: Res<Inventory>,
+    mut overlays: Query<(&mut Visibility, &mut BackgroundColor), With<Overlay>>,
+    mut texts: Query<&mut Text, With<OverlayText>>,
+) {
+    let (content, darkness) = match *mode {
+        Mode::Playing => (String::new(), 0.0),
+        Mode::ChoosingSleep => (
+            "¿Cuántas horas quieres dormir? (1-9)\nZ o Esc: cancelar".into(),
+            0.8,
+        ),
+        Mode::Dead(cause) => {
+            let lived = needs.lived();
+            let resources: Vec<String> = Item::ALL
+                .iter()
+                .map(|&item| format!("{} {}", item.name(), inventory.count(item)))
+                .collect();
+            let content = format!(
+                "Has muerto\n\nCausa: {}\nSobreviviste: {} días, {} h {:02} min\nRecursos: {}\n\nEnter: nueva partida",
+                cause.name(),
+                lived / (24 * 60),
+                lived / 60 % 24,
+                lived % 60,
+                resources.join(", ")
+            );
+            (content, 0.95)
+        }
+    };
+    for (mut visibility, mut background) in &mut overlays {
+        visibility.set_if_neq(if *mode == Mode::Playing {
+            Visibility::Hidden
+        } else {
+            Visibility::Inherited
+        });
+        background.set_if_neq(BackgroundColor(Color::srgba(0.02, 0.02, 0.04, darkness)));
+    }
+    for mut text in &mut texts {
+        if text.0 != content {
+            text.0 = content.clone();
         }
     }
 }

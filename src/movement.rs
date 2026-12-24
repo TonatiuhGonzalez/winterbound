@@ -6,8 +6,10 @@ use std::time::Duration;
 use bevy::prelude::*;
 
 use crate::clock::TimeSpent;
-use crate::grid::{Grid, GridPos};
+use crate::grid::{Direction, Grid, GridPos};
 use crate::input::MoveAction;
+use crate::inventory::InventoryOpen;
+use crate::survival::{Mode, Needs};
 
 pub const TILE_SIZE: f32 = 16.0;
 /// Moverse una casilla cuesta 10 minutos de juego.
@@ -17,8 +19,12 @@ const SLIDE_DURATION: Duration = Duration::from_millis(100);
 #[derive(Component)]
 pub struct Player;
 
+/// Hacia dónde mira el jugador: la última flecha pulsada.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct Facing(pub Direction);
+
 #[derive(Component)]
-struct Slide {
+pub struct Slide {
     from: Vec2,
     to: Vec2,
     timer: Timer,
@@ -35,28 +41,39 @@ pub struct MovementPlugin;
 
 impl Plugin for MovementPlugin {
     fn build(&self, app: &mut App) {
-        app.add_message::<TimeSpent>()
+        app.init_resource::<InventoryOpen>()
+            .init_resource::<Mode>()
+            .init_resource::<Needs>()
+            .add_message::<TimeSpent>()
             .add_systems(Update, (start_moves, slide).chain().in_set(MovementSystems));
     }
 }
 
 /// Mientras dura un deslizamiento se descartan las pulsaciones nuevas.
+#[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
 fn start_moves(
     mut commands: Commands,
     mut actions: MessageReader<MoveAction>,
     mut time_spent: MessageWriter<TimeSpent>,
     grid: Res<Grid>,
-    mut players: Query<(Entity, &mut GridPos, Has<Slide>), With<Player>>,
+    open: Res<InventoryOpen>,
+    mode: Res<Mode>,
+    mut needs: ResMut<Needs>,
+    mut players: Query<(Entity, &mut GridPos, &mut Facing, Has<Slide>), With<Player>>,
 ) {
     let action = actions.read().last().copied();
-    let Ok((entity, mut pos, sliding)) = players.single_mut() else {
+    let Ok((entity, mut pos, mut facing, sliding)) = players.single_mut() else {
         return;
     };
     let Some(MoveAction(direction)) = action else {
         return;
     };
+    if sliding || open.0 || *mode != Mode::Playing {
+        return;
+    }
+    facing.0 = direction;
     let target = pos.step(direction);
-    if sliding || !grid.is_walkable(target) {
+    if !grid.is_walkable(target) {
         return;
     }
     commands.entity(entity).insert(Slide {
@@ -65,7 +82,7 @@ fn start_moves(
         timer: Timer::new(SLIDE_DURATION, TimerMode::Once),
     });
     *pos = target;
-    time_spent.write(TimeSpent(MOVE_MINUTES));
+    time_spent.write(TimeSpent(needs.walk(MOVE_MINUTES)));
 }
 
 fn slide(
@@ -88,7 +105,7 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
-    use crate::grid::{Direction, Tile};
+    use crate::grid::Tile;
 
     fn app_with_player(start: GridPos) -> (App, Entity) {
         let mut app = App::new();
@@ -100,7 +117,7 @@ mod tests {
             )));
         let player = app
             .world_mut()
-            .spawn((Player, start, Transform::default()))
+            .spawn((Player, Facing(Direction::Down), start, Transform::default()))
             .id();
         app.update();
         (app, player)

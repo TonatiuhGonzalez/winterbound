@@ -6,8 +6,9 @@ use bevy::prelude::*;
 use crate::camera::pixel_scale;
 use crate::clock::GameClock;
 use crate::fog::{reveal_around_player, Explored};
-use crate::grid::{Biome, Grid, GridPos, Obstacle, Tile};
-use crate::movement::{world_position, Player, TILE_SIZE};
+use crate::gathering::{Damage, GatheringSystems};
+use crate::grid::{Biome, Direction, Grid, GridPos, Obstacle, Tile};
+use crate::movement::{world_position, Facing, MovementSystems, Player, TILE_SIZE};
 use crate::worldgen::PlayerStart;
 
 /// Casilla de pantalla: su desplazamiento respecto al jugador.
@@ -19,8 +20,15 @@ pub struct RenderPlugin;
 impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(ClearColor(Color::srgb(0.04, 0.04, 0.06)))
-            .add_systems(Startup, spawn_player)
-            .add_systems(Update, draw_visible_tiles.after(reveal_around_player));
+            .add_systems(Startup, (spawn_player, spawn_health_bars))
+            .add_systems(
+                Update,
+                (
+                    draw_visible_tiles.after(reveal_around_player),
+                    point_facing_mark.after(MovementSystems),
+                    draw_health_bars.after(GatheringSystems),
+                ),
+            );
     }
 }
 
@@ -28,6 +36,7 @@ fn tile_color(tile: Tile) -> Color {
     match (tile.obstacle, tile.biome) {
         (Some(Obstacle::Tree), _) => Color::srgb(0.13, 0.27, 0.20),
         (Some(Obstacle::Rock), _) => Color::srgb(0.30, 0.30, 0.34),
+        (Some(Obstacle::Bush), _) => Color::srgb(0.55, 0.22, 0.45),
         (None, Biome::SnowPlain) => Color::srgb(0.88, 0.91, 0.95),
         (None, Biome::SnowForest) => Color::srgb(0.56, 0.70, 0.62),
         (None, Biome::FrozenWater) => Color::srgb(0.55, 0.75, 0.90),
@@ -47,10 +56,101 @@ fn spawn_player(mut commands: Commands, start: Res<PlayerStart>) {
     let PlayerStart(start) = *start;
     commands.spawn((
         Player,
+        Facing(Direction::Down),
         start,
         Sprite::from_color(Color::srgb(0.85, 0.30, 0.20), Vec2::splat(TILE_SIZE - 4.0)),
         Transform::from_translation(world_position(start).extend(1.0)),
+        children![(
+            FacingMark,
+            Sprite::from_color(Color::srgb(0.15, 0.05, 0.05), Vec2::splat(4.0)),
+            Transform::default(),
+        )],
     ));
+}
+
+/// Marca sobre el jugador que señala hacia dónde mira.
+#[derive(Component)]
+struct FacingMark;
+
+fn point_facing_mark(
+    players: Query<&Facing, With<Player>>,
+    mut marks: Query<&mut Transform, With<FacingMark>>,
+) {
+    let (Ok(facing), Ok(mut mark)) = (players.single(), marks.single_mut()) else {
+        return;
+    };
+    let offset = match facing.0 {
+        Direction::Up => Vec2::Y,
+        Direction::Down => Vec2::NEG_Y,
+        Direction::Left => Vec2::NEG_X,
+        Direction::Right => Vec2::X,
+    };
+    mark.translation = (offset * 4.0).extend(0.1);
+}
+
+const BAR_WIDTH: f32 = TILE_SIZE - 4.0;
+
+/// Barra de vida del recurso contiguo en esa dirección.
+#[derive(Component)]
+struct HealthBar(Direction);
+
+#[derive(Component)]
+struct HealthFill;
+
+fn spawn_health_bars(mut commands: Commands) {
+    for direction in [
+        Direction::Up,
+        Direction::Down,
+        Direction::Left,
+        Direction::Right,
+    ] {
+        commands.spawn((
+            HealthBar(direction),
+            Sprite::from_color(
+                Color::srgb(0.05, 0.05, 0.05),
+                Vec2::new(BAR_WIDTH + 2.0, 4.0),
+            ),
+            Transform::default(),
+            Visibility::Hidden,
+            children![(
+                HealthFill,
+                Sprite::from_color(Color::srgb(0.95, 0.75, 0.15), Vec2::new(BAR_WIDTH, 2.0)),
+                Transform::default(),
+            )],
+        ));
+    }
+}
+
+/// Solo se ven las barras de recursos ya golpeados junto al jugador.
+fn draw_health_bars(
+    grid: Res<Grid>,
+    damage: Res<Damage>,
+    players: Query<&GridPos, With<Player>>,
+    mut bars: Query<(&HealthBar, &Children, &mut Transform, &mut Visibility), Without<HealthFill>>,
+    mut fills: Query<(&mut Sprite, &mut Transform), With<HealthFill>>,
+) {
+    let Ok(player) = players.single() else {
+        return;
+    };
+    for (bar, children, mut transform, mut visibility) in &mut bars {
+        let pos = player.step(bar.0);
+        let Some(health) = damage.health(&grid, pos) else {
+            visibility.set_if_neq(Visibility::Hidden);
+            continue;
+        };
+        visibility.set_if_neq(Visibility::Inherited);
+        // En la parte alta de la casilla, por encima del jugador en z.
+        let top = Vec2::Y * (TILE_SIZE / 2.0 - 3.0);
+        transform.translation = (world_position(pos) + top).extend(2.0);
+        for &child in children {
+            if let Ok((mut sprite, mut fill)) = fills.get_mut(child) {
+                let width = BAR_WIDTH * health;
+                sprite.custom_size = Some(Vec2::new(width, 2.0));
+                // La barra se vacía de derecha a izquierda.
+                fill.translation = Vec3::new((width - BAR_WIDTH) / 2.0, 0.0, 0.1);
+            }
+        }
+    }
 }
 
 /// Casillas a dibujar a cada lado del jugador, con margen para el deslizamiento.
