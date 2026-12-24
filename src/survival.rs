@@ -3,9 +3,12 @@
 use bevy::prelude::*;
 
 use crate::clock::{ClockSystems, GameClock, TimeSpent};
+use crate::crafting::{CraftingSystems, Fires};
 use crate::gathering::{Feedback, GatheringSystems};
-use crate::input::{EatAction, SleepAction};
+use crate::grid::{Grid, GridPos, Obstacle};
+use crate::input::{EatAction, MenuAction};
 use crate::inventory::{Inventory, InventoryOpen, Item};
+use crate::movement::Player;
 
 /// Salud, temperatura y hambre se guardan en fracciones de punto para que
 /// las tasas por cada 10 minutos sean números enteros.
@@ -48,6 +51,26 @@ impl Cause {
             Cause::Hunger => "hambre",
             Cause::ColdAndHunger => "frío y hambre",
         }
+    }
+}
+
+/// Qué protege al jugador del frío.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Exposure {
+    Open,
+    /// Dentro de la choza: la temperatura no cambia.
+    Sheltered,
+    /// Junto a una fogata: la temperatura sube.
+    Warm,
+}
+
+fn exposure(grid: &Grid, fires: &Fires, pos: GridPos, minute: u32) -> Exposure {
+    if fires.warms(pos, minute) {
+        Exposure::Warm
+    } else if grid.tile(pos).and_then(|t| t.obstacle) == Some(Obstacle::Shelter) {
+        Exposure::Sheltered
+    } else {
+        Exposure::Open
     }
 }
 
@@ -124,22 +147,24 @@ impl Needs {
     }
 
     /// Aplica el paso del tiempo a partir de la hora indicada.
-    fn pass(&mut self, mut clock: GameClock, minutes: u32) {
+    fn pass(&mut self, mut clock: GameClock, minutes: u32, at: impl Fn(u32) -> Exposure) {
         for _ in 0..minutes / STEP_MINUTES {
             if self.death.is_some() {
                 return;
             }
-            self.step(clock.is_night());
+            self.step(clock.is_night(), at(clock.minutes()));
             clock.advance(STEP_MINUTES);
         }
     }
 
-    fn step(&mut self, night: bool) {
+    fn step(&mut self, night: bool, exposure: Exposure) {
         self.lived += STEP_MINUTES;
-        self.temperature = if night {
-            self.temperature.saturating_sub(TEMPERATURE_STEP)
-        } else {
-            (self.temperature + TEMPERATURE_STEP).min(FULL)
+        let warmer = (self.temperature + TEMPERATURE_STEP).min(FULL);
+        self.temperature = match exposure {
+            Exposure::Warm => warmer,
+            Exposure::Sheltered => self.temperature,
+            Exposure::Open if night => self.temperature.saturating_sub(TEMPERATURE_STEP),
+            Exposure::Open => warmer,
         };
         self.hunger = self.hunger.saturating_sub(HUNGER_STEP);
 
@@ -162,10 +187,10 @@ impl Needs {
 
     /// Duerme hasta `hours` horas; despierta antes si el frío empieza a
     /// dañar o si muere. Devuelve los minutos dormidos.
-    fn sleep(&mut self, clock: &mut GameClock, hours: u32) -> u32 {
+    fn sleep(&mut self, clock: &mut GameClock, hours: u32, at: impl Fn(u32) -> Exposure) -> u32 {
         let mut slept = 0;
         while slept < hours * 60 && self.death.is_none() {
-            self.pass(*clock, STEP_MINUTES);
+            self.pass(*clock, STEP_MINUTES, &at);
             clock.advance(STEP_MINUTES);
             slept += STEP_MINUTES;
             self.energy = (self.energy + SLEEP_ENERGY).min(MAX_ENERGY);
@@ -186,6 +211,7 @@ pub enum Mode {
     #[default]
     Playing,
     ChoosingSleep,
+    Crafting,
     Dead(Cause),
 }
 
@@ -200,12 +226,14 @@ impl Plugin for SurvivalPlugin {
             .init_resource::<Mode>()
             .add_message::<TimeSpent>()
             .add_message::<Feedback>()
+            .init_resource::<Fires>()
             .add_systems(
                 Update,
                 (sleep, eat, apply_time)
                     .chain()
                     .in_set(SurvivalSystems)
                     .after(GatheringSystems)
+                    .after(CraftingSystems)
                     .before(ClockSystems),
             );
     }
@@ -215,12 +243,18 @@ impl Plugin for SurvivalPlugin {
 fn apply_time(
     mut spent: MessageReader<TimeSpent>,
     clock: Res<GameClock>,
+    grid: Res<Grid>,
+    fires: Res<Fires>,
+    players: Query<&GridPos, With<Player>>,
     mut needs: ResMut<Needs>,
     mut mode: ResMut<Mode>,
 ) {
+    let Ok(&pos) = players.single() else {
+        return;
+    };
     let mut at = *clock;
     for &TimeSpent(minutes) in spent.read() {
-        needs.pass(at, minutes);
+        needs.pass(at, minutes, |minute| exposure(&grid, &fires, pos, minute));
         at.advance(minutes);
     }
     if let (Mode::Playing, Some(cause)) = (*mode, needs.death) {
@@ -228,8 +262,12 @@ fn apply_time(
     }
 }
 
+#[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
 fn sleep(
-    mut actions: MessageReader<SleepAction>,
+    mut actions: MessageReader<MenuAction>,
+    grid: Res<Grid>,
+    fires: Res<Fires>,
+    players: Query<&GridPos, With<Player>>,
     open: Res<InventoryOpen>,
     mut mode: ResMut<Mode>,
     mut needs: ResMut<Needs>,
@@ -238,18 +276,23 @@ fn sleep(
 ) {
     for &action in actions.read() {
         match (*mode, action) {
-            (Mode::Playing, SleepAction::Toggle) if !open.0 => {
+            (Mode::Playing, MenuAction::Sleep) if !open.0 => {
                 if needs.is_cold() {
                     feedback.write(Feedback("Hace demasiado frío para dormir".into()));
                 } else {
                     *mode = Mode::ChoosingSleep;
                 }
             }
-            (Mode::ChoosingSleep, SleepAction::Toggle | SleepAction::Cancel) => {
+            (Mode::ChoosingSleep, MenuAction::Sleep | MenuAction::Cancel) => {
                 *mode = Mode::Playing;
             }
-            (Mode::ChoosingSleep, SleepAction::Hours(hours)) => {
-                let slept = needs.sleep(&mut clock, hours);
+            (Mode::ChoosingSleep, MenuAction::Number(hours)) => {
+                let Ok(&pos) = players.single() else {
+                    continue;
+                };
+                let slept = needs.sleep(&mut clock, hours, |minute| {
+                    exposure(&grid, &fires, pos, minute)
+                });
                 *mode = needs.death.map_or(Mode::Playing, Mode::Dead);
                 let woken = if slept < hours * 60 {
                     ". El frío te despertó"
@@ -291,6 +334,23 @@ fn eat(
 mod tests {
     use super::*;
 
+    fn open(_: u32) -> Exposure {
+        Exposure::Open
+    }
+
+    #[test]
+    fn a_fire_or_a_shelter_get_you_through_the_night() {
+        let mut needs = Needs::default();
+        needs.pass(nightfall(), 12 * 60, |_| Exposure::Warm);
+        assert_eq!((needs.temperature(), needs.health()), (100, 100));
+        let mut needs = Needs {
+            temperature: 50 * POINT,
+            ..default()
+        };
+        needs.pass(nightfall(), 12 * 60, |_| Exposure::Sheltered);
+        assert_eq!((needs.temperature(), needs.health()), (50, 100));
+    }
+
     /// Reloj adelantado hasta las 18:00 del día 1.
     fn nightfall() -> GameClock {
         let mut clock = GameClock::default();
@@ -301,10 +361,10 @@ mod tests {
     #[test]
     fn a_night_without_fire_kills_at_ten_past_four() {
         let mut needs = Needs::default();
-        needs.pass(nightfall(), 3 * 60 + 30);
+        needs.pass(nightfall(), 3 * 60 + 30, open);
         assert_eq!(needs.health(), 100);
         let mut needs = Needs::default();
-        needs.pass(nightfall(), 12 * 60);
+        needs.pass(nightfall(), 12 * 60, open);
         assert_eq!(needs.death, Some(Cause::Cold));
         // De las 18:00 a las 04:10.
         assert_eq!(needs.lived(), 10 * 60 + 10);
@@ -317,7 +377,7 @@ mod tests {
             health: 50 * POINT,
             ..default()
         };
-        needs.pass(GameClock::default(), 60);
+        needs.pass(GameClock::default(), 60, open);
         assert_eq!(needs.temperature(), 60);
         assert_eq!(needs.health(), 55);
     }
@@ -326,11 +386,11 @@ mod tests {
     fn hunger_runs_out_in_a_day_and_then_hurts() {
         let mut needs = Needs::default();
         for _ in 0..24 * 6 {
-            needs.step(false);
+            needs.step(false, Exposure::Open);
         }
         assert_eq!(needs.hunger(), 0);
         for _ in 0..6 {
-            needs.step(false);
+            needs.step(false, Exposure::Open);
         }
         assert!(needs.health() < 100);
     }
@@ -362,10 +422,10 @@ mod tests {
             ..default()
         };
         let mut clock = GameClock::default();
-        assert_eq!(needs.sleep(&mut clock, 3), 180);
+        assert_eq!(needs.sleep(&mut clock, 3, open), 180);
         assert_eq!(needs.energy(), 36);
         needs.energy = 0;
-        assert_eq!(needs.sleep(&mut clock, 8), 480);
+        assert_eq!(needs.sleep(&mut clock, 8, open), 480);
         assert_eq!(needs.energy(), 100);
     }
 
@@ -373,7 +433,7 @@ mod tests {
     fn the_cold_wakes_the_sleeper() {
         let mut needs = Needs::default();
         let mut clock = nightfall();
-        assert_eq!(needs.sleep(&mut clock, 9), 3 * 60 + 40);
+        assert_eq!(needs.sleep(&mut clock, 9, open), 3 * 60 + 40);
         assert_eq!(clock.label(), "Día 1 - 21:40");
     }
 }

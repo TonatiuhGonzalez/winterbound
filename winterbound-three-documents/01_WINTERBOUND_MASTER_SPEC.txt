@@ -55,6 +55,9 @@ turnos.
 TECNOLOGÍA Y PRESENTACIÓN
 ============================================================
 
+Ayuda en pantalla: lista de teclas y su función en la parte inferior.
+CONFIRMADO.
+
 Lenguaje: - Rust. CONFIRMADO.
 
 Motor: - Bevy. CONFIRMADO. - No sustituir ni actualizar el motor sin
@@ -373,6 +376,22 @@ POR DEFINIR: - Recetas y cantidades de materiales exactas. - Duración
 de cada receta. - Qué recetas son básicas (sin estación) vs. avanzadas
 (con estación), y catálogo de estaciones de trabajo. - Lista de
 estructuras adicionales (más allá de choza y fogata) y sus efectos.
+
+Decisiones de Fase 6 (CONFIRMADAS; sustituyen a lo marcado POR DEFINIR
+arriba para estos objetos):
+- Se fabrica en cualquier lugar, sin estaciones. F abre el menú y un número
+  fabrica; fogata y choza aparecen en la casilla de enfrente.
+- Alcance: fogata, choza, hacha, pico y carbón. Arco y flechas quedan para
+  cuando exista la caza.
+- Fogata: 10 de madera o 4 de carbón, 10 minutos, arde 12 horas. Hasta 2
+  casillas de distancia la temperatura sube 20 por hora. Esas mismas
+  casillas se ven iluminadas aunque sea de noche.
+- Choza: 20 madera + 3 piedra, 4 horas. El jugador entra en su casilla y
+  dentro la temperatura no baja ni sube.
+- Hacha y pico: 4 madera + 3 piedra, 1 hora, no se rompen. Con hacha el
+  árbol da 8 de madera; con pico la roca da 5 de piedra (mismos golpes).
+- Carbón: 4 madera dan 2 carbón, 1 hora; pesa 1 por unidad.
+- Fabricar gasta 6 de energía por hora.
 
 Los valores numéricos usados en conversaciones anteriores son ejemplos,
 no requisitos aprobados.

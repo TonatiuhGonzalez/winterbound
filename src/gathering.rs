@@ -18,13 +18,18 @@ pub struct Feedback(pub String);
 /// Minutos del juego que cuesta cada golpe.
 const HIT_MINUTES: u32 = 10;
 
-/// Recurso y cantidad que da cada golpe; su longitud son los golpes que aguanta.
-fn harvest(obstacle: Obstacle) -> (Item, &'static [u32]) {
-    match obstacle {
+/// Recurso y cantidad que da cada golpe; su longitud son los golpes que
+/// aguanta. Las herramientas dan más material con los mismos golpes.
+/// `None` si no se recolecta.
+fn harvest(obstacle: Obstacle, axe: bool, pickaxe: bool) -> Option<(Item, &'static [u32])> {
+    Some(match obstacle {
+        Obstacle::Tree if axe => (Item::Wood, &[3, 3, 2]),
         Obstacle::Tree => (Item::Wood, &[2, 2, 1]),
+        Obstacle::Rock if pickaxe => (Item::Stone, &[2, 1, 1, 1]),
         Obstacle::Rock => (Item::Stone, &[1, 1, 1, 0]),
         Obstacle::Bush => (Item::Berries, &[3]),
-    }
+        Obstacle::Campfire | Obstacle::Shelter => return None,
+    })
 }
 
 /// Energía que cuesta cada golpe.
@@ -33,6 +38,7 @@ fn energy_cost(obstacle: Obstacle) -> u32 {
         Obstacle::Tree => 6,
         Obstacle::Rock => 8,
         Obstacle::Bush => 4,
+        Obstacle::Campfire | Obstacle::Shelter => 0,
     }
 }
 
@@ -44,7 +50,8 @@ impl Damage {
     /// Fracción de vida de un recurso ya golpeado; `None` si está intacto.
     pub fn health(&self, grid: &Grid, pos: GridPos) -> Option<f32> {
         let hits = *self.0.get(&pos)?;
-        let (_, portions) = harvest(grid.tile(pos)?.obstacle?);
+        // La herramienta no cambia cuántos golpes aguanta.
+        let (_, portions) = harvest(grid.tile(pos)?.obstacle?, false, false)?;
         Some(1.0 - hits as f32 / portions.len() as f32)
     }
 }
@@ -91,16 +98,16 @@ fn gather(
         return;
     };
     let target = pos.step(facing.0);
-    let Some(Tile {
-        biome,
-        obstacle: Some(obstacle),
-    }) = grid.tile(target)
-    else {
+    let found = grid.tile(target).and_then(|tile| {
+        let obstacle = tile.obstacle?;
+        let (item, portions) = harvest(obstacle, inventory.axe, inventory.pickaxe)?;
+        Some((tile.biome, obstacle, item, portions))
+    });
+    let Some((biome, obstacle, item, portions)) = found else {
         feedback.write(Feedback("No hay nada que recolectar".into()));
         return;
     };
 
-    let (item, portions) = harvest(obstacle);
     let hits = damage.0.get(&target).copied().unwrap_or(0);
     let quantity = portions[hits];
     let added = inventory.add(item, quantity);
@@ -213,6 +220,24 @@ mod tests {
         press(&mut app);
         assert!(!standing(&app));
         assert_eq!(count(&app, Item::Berries), 3);
+    }
+
+    #[test]
+    fn tools_give_more_material() {
+        for (obstacle, item, hits, total) in [
+            (Obstacle::Tree, Item::Wood, 3, 8),
+            (Obstacle::Rock, Item::Stone, 4, 5),
+        ] {
+            let mut app = app_facing(obstacle);
+            let mut inventory = app.world_mut().resource_mut::<Inventory>();
+            inventory.axe = true;
+            inventory.pickaxe = true;
+            for _ in 0..hits {
+                press(&mut app);
+            }
+            assert!(!standing(&app));
+            assert_eq!(count(&app, item), total);
+        }
     }
 
     #[test]

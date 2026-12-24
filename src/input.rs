@@ -19,12 +19,15 @@ pub struct ToggleInventory;
 #[derive(Message, Clone, Copy, Debug)]
 pub struct EatAction;
 
+/// Menús de sueño y fabricación.
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SleepAction {
+pub enum MenuAction {
     /// Abrir o cerrar la pregunta de cuántas horas dormir.
-    Toggle,
+    Sleep,
+    /// Abrir o cerrar la lista de recetas.
+    Craft,
     Cancel,
-    Hours(u32),
+    Number(u32),
 }
 
 /// Empezar otra partida tras morir.
@@ -59,7 +62,7 @@ impl Plugin for InputPlugin {
             .add_message::<GatherAction>()
             .add_message::<ToggleInventory>()
             .add_message::<EatAction>()
-            .add_message::<SleepAction>()
+            .add_message::<MenuAction>()
             .add_message::<RestartAction>()
             .add_systems(
                 PreUpdate,
@@ -89,24 +92,27 @@ fn read_keyboard(
 fn read_survival_keys(
     keys: Res<ButtonInput<KeyCode>>,
     mut eats: MessageWriter<EatAction>,
-    mut sleeps: MessageWriter<SleepAction>,
+    mut menus: MessageWriter<MenuAction>,
     mut restarts: MessageWriter<RestartAction>,
 ) {
     if keys.just_pressed(KeyCode::KeyC) {
         eats.write(EatAction);
     }
     if keys.just_pressed(KeyCode::KeyZ) {
-        sleeps.write(SleepAction::Toggle);
+        menus.write(MenuAction::Sleep);
+    }
+    if keys.just_pressed(KeyCode::KeyF) {
+        menus.write(MenuAction::Craft);
     }
     if keys.just_pressed(KeyCode::Escape) {
-        sleeps.write(SleepAction::Cancel);
+        menus.write(MenuAction::Cancel);
     }
-    if let Some(hours) = (1..)
+    if let Some(number) = (1..)
         .zip(DIGIT_KEYS)
         .find(|(_, pair)| pair.iter().any(|&key| keys.just_pressed(key)))
-        .map(|(hours, _)| hours)
+        .map(|(number, _)| number)
     {
-        sleeps.write(SleepAction::Hours(hours));
+        menus.write(MenuAction::Number(number));
     }
     if keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::NumpadEnter) {
         restarts.write(RestartAction);

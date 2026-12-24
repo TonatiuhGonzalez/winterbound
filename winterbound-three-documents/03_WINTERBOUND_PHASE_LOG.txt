@@ -15,8 +15,8 @@ BLOQUEADA, PAUSADA, COMPLETADA.
 ============================================================ RESUMEN
 GENERAL ============================================================
 
-Fase actual: Fase 6 (sin empezar). Fases 0, 1, 3, 4 y 5 COMPLETADAS;
-Fase 2 PAUSADA. Fases 6 a 9 sin código todavía. Última actualización:
+Fase actual: Fase 6 (implementada, por probar). Fases 0, 1, 3, 4 y 5 COMPLETADAS;
+Fase 2 PAUSADA. Fases 7 a 9 sin código todavía. Última actualización:
 2026-12-24. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
 (público). Rama principal de desarrollo: main.
 
@@ -173,7 +173,7 @@ Game Over/reinicio (Fase 9). Notas:
 CRAFTING Y CONSTRUCCIÓN
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Estado: EN CURSO
 Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
 Resultado: Catálogo inicial de objetos fabricables confirmado (hacha,
 pico, arco, flechas, choza/refugio, fogata). Ubicación de crafting
@@ -427,6 +427,19 @@ evidencia: en macOS, `cargo test` (26 pruebas) y `cargo clippy` correctos.
 Pendientes: fogata y refugios (Fase 6); menú principal y guardado; la baya
 sigue recuperando 5 puntos de hambre (se propuso 10, sin respuesta); probar
 en Windows.
+
+Fecha: 2026-12-24 Fase: Fase 6 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Menú de fabricación (F), fogata de madera o carbón, choza,
+hacha, pico y carbón. Decisiones registradas en
+01_WINTERBOUND_MASTER_SPEC.txt sección 8. Interpretaciones a revisar: las
+herramientas no pesan; no se construye sobre agua helada ni sobre casillas
+ocupadas; la fogata bloquea el paso y calienta en un radio circular de 2;
+la fogata calienta también dentro de la choza; reparto por golpe con
+herramienta: árbol 3+3+2, roca 2+1+1+1. Resultado / evidencia: en macOS,
+`cargo test` (32 pruebas) y `cargo clippy` correctos; menú, fogata, choza y
+dormir una noche entera comprobados en Chrome con una copia que empezaba
+con materiales. Pendientes: que el usuario lo pruebe; arco y flechas (Fase
+7); refugio y fogata no se guardan (no hay guardado); probar en Windows.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

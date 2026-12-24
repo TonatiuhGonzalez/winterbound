@@ -188,6 +188,7 @@ mod tests {
             Some(Obstacle::Tree | Obstacle::Bush) => t.biome == Biome::SnowForest,
             Some(Obstacle::Rock) => t.biome != Biome::FrozenWater,
             None => true,
+            Some(Obstacle::Campfire | Obstacle::Shelter) => false,
         }));
     }
 

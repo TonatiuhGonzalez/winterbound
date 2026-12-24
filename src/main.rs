@@ -1,5 +1,6 @@
 mod camera;
 mod clock;
+mod crafting;
 mod fog;
 mod gathering;
 mod grid;
@@ -38,6 +39,7 @@ fn main() {
             camera::CameraPlugin,
             survival::SurvivalPlugin,
             restart::RestartPlugin,
+            crafting::CraftingPlugin,
         ))
         .run();
 }

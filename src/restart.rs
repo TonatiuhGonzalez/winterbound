@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 
 use crate::clock::GameClock;
+use crate::crafting::Fires;
 use crate::fog::Explored;
 use crate::gathering::Damage;
 use crate::grid::{Direction, GridPos};
@@ -31,6 +32,7 @@ fn restart(
     mut open: ResMut<InventoryOpen>,
     mut damage: ResMut<Damage>,
     mut explored: ResMut<Explored>,
+    mut fires: ResMut<Fires>,
     mut players: Query<(Entity, &mut GridPos, &mut Facing, &mut Transform), With<Player>>,
 ) {
     if actions.read().count() == 0 || !matches!(*mode, Mode::Dead(_)) {
@@ -47,6 +49,7 @@ fn restart(
     open.0 = false;
     *damage = Damage::default();
     *explored = Explored::default();
+    *fires = Fires::default();
     *pos = start;
     facing.0 = Direction::Down;
     transform.translation = world_position(start).extend(transform.translation.z);

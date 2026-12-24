@@ -128,12 +128,12 @@ CRAFTING Y CONSTRUCCIÓN
 Objetivo: Permitir fabricar objetos y construir estructuras usando
 recursos y tiempo.
 
-Backlog: - [ ] Aprobar catálogo de objetos y recetas. - [ ] Definir
-materiales y cantidades. - [ ] Definir duraciones. - [ ] Implementar
-registro de recetas. - [ ] Implementar validación de materiales. - [ ]
-Implementar fabricación con coste temporal. - [ ] Implementar
-herramientas aprobadas. - [ ] Aprobar catálogo de estructuras. - [ ]
-Implementar colocación y construcción. - [ ] Implementar efectos de las
+Backlog: - [x] Aprobar catálogo de objetos y recetas. - [x] Definir
+materiales y cantidades. - [x] Definir duraciones. - [x] Implementar
+registro de recetas. - [x] Implementar validación de materiales. - [x]
+Implementar fabricación con coste temporal. - [x] Implementar
+herramientas aprobadas. - [x] Aprobar catálogo de estructuras. - [x]
+Implementar colocación y construcción. - [x] Implementar efectos de las
 estructuras.
 
 Criterio de salida: - El jugador puede fabricar y construir los

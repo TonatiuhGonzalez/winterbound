@@ -33,6 +33,10 @@ impl GameClock {
         self.minutes += minutes;
     }
 
+    pub fn minutes(self) -> u32 {
+        self.minutes
+    }
+
     /// El día cambia a medianoche.
     pub fn day(self) -> u32 {
         self.minutes / MINUTES_PER_DAY + 1

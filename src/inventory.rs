@@ -14,16 +14,18 @@ pub enum Item {
     Wood,
     Stone,
     Berries,
+    Coal,
 }
 
 impl Item {
-    pub const ALL: [Item; 3] = [Item::Wood, Item::Stone, Item::Berries];
+    pub const ALL: [Item; 4] = [Item::Wood, Item::Stone, Item::Berries, Item::Coal];
 
     fn half_weight(self) -> u32 {
         match self {
             Item::Wood => 4,
             Item::Stone => 6,
             Item::Berries => 1,
+            Item::Coal => 2,
         }
     }
 
@@ -32,13 +34,17 @@ impl Item {
             Item::Wood => "madera",
             Item::Stone => "piedra",
             Item::Berries => "bayas",
+            Item::Coal => "carbón",
         }
     }
 }
 
 #[derive(Resource, Default)]
 pub struct Inventory {
-    counts: [u32; 3],
+    counts: [u32; 4],
+    /// Las herramientas no pesan ni se rompen.
+    pub axe: bool,
+    pub pickaxe: bool,
 }
 
 impl Inventory {
@@ -69,6 +75,12 @@ impl Inventory {
         had
     }
 
+    /// Gasta unidades que se sabe que están.
+    pub fn take(&mut self, item: Item, quantity: u32) {
+        let count = &mut self.counts[item as usize];
+        *count = count.saturating_sub(quantity);
+    }
+
     /// Texto del panel: una línea por pila y el peso total.
     pub fn summary(&self) -> String {
         let mut lines = vec!["Inventario".to_string(), String::new()];
@@ -79,6 +91,12 @@ impl Inventory {
                 lines.push(format!("{} x{stack}", item.name()));
                 left -= stack;
             }
+        }
+        if self.axe {
+            lines.push("hacha".to_string());
+        }
+        if self.pickaxe {
+            lines.push("pico".to_string());
         }
         if lines.len() == 2 {
             lines.push("(vacío)".to_string());

@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 
 use crate::clock::{ClockSystems, GameClock};
+use crate::crafting::Recipe;
 use crate::gathering::Feedback;
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::survival::{Mode, Needs, SurvivalSystems};
@@ -13,6 +14,11 @@ const FONT: &[u8] = include_bytes!("../assets/fonts/FiraMono-Regular.ttf");
 
 /// Segundos reales que dura un aviso en pantalla.
 const FEEDBACK_SECONDS: f32 = 2.0;
+
+/// Ayuda fija de teclas al pie de la pantalla.
+const CONTROLS: &str =
+    "Flechas: moverse   E: recolectar   F: fabricar   Z: dormir   I: inventario\n\
+     C: comer (inventario abierto)   1-9: elegir   Esc: cancelar   Enter: nueva partida al morir";
 
 #[derive(Component)]
 struct ClockText;
@@ -95,7 +101,16 @@ fn spawn_hud(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
         FeedbackText(Timer::from_seconds(FEEDBACK_SECONDS, TimerMode::Once)),
         Text::default(),
         text_font(20.0),
-        corner(Val::Auto, px(12)),
+        corner(Val::Auto, px(60)),
+    ));
+    commands.spawn((
+        Text::new(CONTROLS),
+        text_font(16.0),
+        Node {
+            padding: UiRect::axes(px(8), px(4)),
+            ..corner(Val::Auto, px(8))
+        },
+        BackgroundColor(Color::srgba(0.05, 0.05, 0.08, 0.85)),
     ));
     commands.spawn((
         InventoryPanel,
@@ -180,6 +195,15 @@ fn update_overlay(
 ) {
     let (content, darkness) = match *mode {
         Mode::Playing => (String::new(), 0.0),
+        Mode::Crafting => {
+            let lines: Vec<String> = Recipe::ALL
+                .iter()
+                .enumerate()
+                .map(|(i, recipe)| format!("{}. {}", i + 1, recipe.menu_line()))
+                .collect();
+            let content = format!("Fabricar\n\n{}\n\nF o Esc: cerrar", lines.join("\n"));
+            (content, 0.85)
+        }
         Mode::ChoosingSleep => (
             "¿Cuántas horas quieres dormir? (1-9)\nZ o Esc: cancelar".into(),
             0.8,

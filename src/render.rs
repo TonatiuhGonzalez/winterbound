@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use crate::camera::pixel_scale;
 use crate::clock::GameClock;
+use crate::crafting::Fires;
 use crate::fog::{reveal_around_player, Explored};
 use crate::gathering::{Damage, GatheringSystems};
 use crate::grid::{Biome, Direction, Grid, GridPos, Obstacle, Tile};
@@ -37,6 +38,8 @@ fn tile_color(tile: Tile) -> Color {
         (Some(Obstacle::Tree), _) => Color::srgb(0.13, 0.27, 0.20),
         (Some(Obstacle::Rock), _) => Color::srgb(0.30, 0.30, 0.34),
         (Some(Obstacle::Bush), _) => Color::srgb(0.55, 0.22, 0.45),
+        (Some(Obstacle::Campfire), _) => Color::srgb(1.0, 0.55, 0.05),
+        (Some(Obstacle::Shelter), _) => Color::srgb(0.45, 0.30, 0.18),
         (None, Biome::SnowPlain) => Color::srgb(0.88, 0.91, 0.95),
         (None, Biome::SnowForest) => Color::srgb(0.56, 0.70, 0.62),
         (None, Biome::FrozenWater) => Color::srgb(0.55, 0.75, 0.90),
@@ -170,6 +173,7 @@ fn draw_visible_tiles(
     grid: Res<Grid>,
     explored: Res<Explored>,
     clock: Res<GameClock>,
+    fires: Res<Fires>,
     players: Query<&GridPos, With<Player>>,
     mut views: Query<(
         Entity,
@@ -219,7 +223,13 @@ fn draw_visible_tiles(
         };
         visibility.set_if_neq(wanted);
         if let Some(tile) = seen {
-            let color = lit(tile_color(tile), clock.brightness());
+            // Lo que calienta una fogata también queda iluminado.
+            let brightness = if fires.warms(pos, clock.minutes()) {
+                1.0
+            } else {
+                clock.brightness()
+            };
+            let color = lit(tile_color(tile), brightness);
             if sprite.color != color {
                 sprite.color = color;
             }

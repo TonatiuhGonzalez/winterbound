@@ -40,12 +40,15 @@ pub enum Biome {
     FrozenWater,
 }
 
-/// Algo que ocupa la casilla y bloquea el paso.
+/// Algo que ocupa la casilla; todo bloquea el paso salvo la choza.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Obstacle {
     Tree,
     Rock,
     Bush,
+    Campfire,
+    /// La choza se puede pisar.
+    Shelter,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,7 +64,7 @@ impl Tile {
     };
 
     pub fn is_walkable(self) -> bool {
-        self.obstacle.is_none()
+        matches!(self.obstacle, None | Some(Obstacle::Shelter))
     }
 }
 
