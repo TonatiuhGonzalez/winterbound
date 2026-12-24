@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 
+use crate::animals::Animals;
 use crate::clock::TimeSpent;
 use crate::grid::{Direction, Grid, GridPos};
 use crate::input::MoveAction;
@@ -44,6 +45,7 @@ impl Plugin for MovementPlugin {
         app.init_resource::<InventoryOpen>()
             .init_resource::<Mode>()
             .init_resource::<Needs>()
+            .init_resource::<Animals>()
             .add_message::<TimeSpent>()
             .add_systems(Update, (start_moves, slide).chain().in_set(MovementSystems));
     }
@@ -56,6 +58,7 @@ fn start_moves(
     mut actions: MessageReader<MoveAction>,
     mut time_spent: MessageWriter<TimeSpent>,
     grid: Res<Grid>,
+    animals: Res<Animals>,
     open: Res<InventoryOpen>,
     mode: Res<Mode>,
     mut needs: ResMut<Needs>,
@@ -73,7 +76,7 @@ fn start_moves(
     }
     facing.0 = direction;
     let target = pos.step(direction);
-    if !grid.is_walkable(target) {
+    if !grid.is_walkable(target) || animals.occupies(target) {
         return;
     }
     commands.entity(entity).insert(Slide {

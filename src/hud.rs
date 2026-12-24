@@ -17,8 +17,8 @@ const FEEDBACK_SECONDS: f32 = 2.0;
 
 /// Ayuda fija de teclas al pie de la pantalla.
 const CONTROLS: &str =
-    "Flechas: moverse   E: recolectar   F: fabricar   Z: dormir   I: inventario\n\
-     C: comer (inventario abierto)   1-9: elegir   Esc: cancelar   Enter: nueva partida al morir";
+    "Flechas: moverse   E: recolectar/golpear   R: disparar   F: fabricar   Z: dormir   I: inventario\n\
+     C: comer baya, V: carne (inventario)   1-9: elegir   Esc: cancelar   Enter: nueva partida al morir";
 
 #[derive(Component)]
 struct ClockText;
@@ -164,7 +164,7 @@ fn update_inventory(
         } else {
             Visibility::Hidden
         });
-        let summary = format!("{}\n\nC: comer una baya", inventory.summary());
+        let summary = format!("{}\n\nC: comer baya   V: comer carne", inventory.summary());
         if text.0 != summary {
             text.0 = summary;
         }

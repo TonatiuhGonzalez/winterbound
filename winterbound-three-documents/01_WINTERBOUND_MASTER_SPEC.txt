@@ -417,6 +417,28 @@ ANIMALES, CAZA Y COMBATE
     distribución en el mapa: POR DEFINIR.
 -   Daño, alcance y defensa exactos (valores numéricos): POR DEFINIR.
 
+Decisiones de Fase 7 (CONFIRMADAS; sustituyen a lo marcado POR DEFINIR
+arriba):
+- Especies: liebre, reno y lobo. Liebres y renos en llanura y bosque;
+  lobos en bosque. Se colocan al crear el mundo, escasos, y no reaparecen.
+- Actúan cada 10 minutos de juego, solo a 20 casillas o menos del jugador.
+  Se ven solo dentro de la visión actual o de la luz de una fogata. Sin
+  detectar al jugador deambulan.
+- Liebre y reno huyen al tener al jugador a 3 casillas, a la mitad de su
+  velocidad.
+- Lobo: ve a 3 casillas, persigue a la misma velocidad que el jugador y
+  muerde con 10 de daño desde una casilla contigua. No entra en la luz de
+  una fogata ni ataca dentro de la choza; dormido al raso, la mordida
+  despierta.
+- Ataque: E golpea al animal de enfrente; R dispara una flecha en línea
+  recta hasta 4 casillas. 10 minutos y 4 de energía.
+- Golpes que aguantan: liebre 1, reno 3, lobo 3; una flecha es un golpe.
+- Botín: liebre 1 carne + 1 piel; reno 4 carne + 3 pieles; lobo 2 pieles.
+- Arco: 5 madera, 1 h. 5 flechas: 2 madera + 1 piedra, 30 min. Abrigo:
+  4 pieles, 2 h; reduce a la mitad el frío nocturno al raso.
+- La carne recupera 25 de hambre y se come desde el inventario.
+- Peso: carne 1, piel 1, flecha 0.5.
+
 ============================================================ 10.
 PERSONAJES NO JUGADORES (NPC) Y ASENTAMIENTOS
 ============================================================

@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use crate::animals::Animals;
 use crate::clock::{ClockSystems, GameClock, TimeSpent};
 use crate::gathering::Feedback;
 use crate::grid::{Biome, Grid, GridPos, Obstacle, Tile};
@@ -23,17 +24,23 @@ pub enum Recipe {
     Axe,
     Pickaxe,
     Shelter,
+    Bow,
+    Arrows,
+    Coat,
 }
 
 impl Recipe {
     /// En el orden del menú: la primera es la tecla 1.
-    pub const ALL: [Recipe; 6] = [
+    pub const ALL: [Recipe; 9] = [
         Recipe::Campfire,
         Recipe::CoalCampfire,
         Recipe::Coal,
         Recipe::Axe,
         Recipe::Pickaxe,
         Recipe::Shelter,
+        Recipe::Bow,
+        Recipe::Arrows,
+        Recipe::Coat,
     ];
 
     fn name(self) -> &'static str {
@@ -43,6 +50,9 @@ impl Recipe {
             Recipe::Axe => "Hacha",
             Recipe::Pickaxe => "Pico",
             Recipe::Shelter => "Choza",
+            Recipe::Bow => "Arco",
+            Recipe::Arrows => "Flechas x5",
+            Recipe::Coat => "Abrigo",
         }
     }
 
@@ -53,13 +63,18 @@ impl Recipe {
             Recipe::Coal => &[(Item::Wood, 4)],
             Recipe::Axe | Recipe::Pickaxe => &[(Item::Wood, 4), (Item::Stone, 3)],
             Recipe::Shelter => &[(Item::Wood, 20), (Item::Stone, 3)],
+            Recipe::Bow => &[(Item::Wood, 5)],
+            Recipe::Arrows => &[(Item::Wood, 2), (Item::Stone, 1)],
+            Recipe::Coat => &[(Item::Hide, 4)],
         }
     }
 
     fn minutes(self) -> u32 {
         match self {
             Recipe::Campfire | Recipe::CoalCampfire => 10,
-            Recipe::Coal | Recipe::Axe | Recipe::Pickaxe => 60,
+            Recipe::Coal | Recipe::Axe | Recipe::Pickaxe | Recipe::Bow => 60,
+            Recipe::Arrows => 30,
+            Recipe::Coat => 2 * 60,
             Recipe::Shelter => 4 * 60,
         }
     }
@@ -103,7 +118,7 @@ struct Fire {
 pub struct Fires(Vec<Fire>);
 
 impl Fires {
-    fn light(&mut self, pos: GridPos, from: u32) {
+    pub fn light(&mut self, pos: GridPos, from: u32) {
         self.0.push(Fire {
             pos,
             from,
@@ -131,6 +146,7 @@ impl Plugin for CraftingPlugin {
         app.init_resource::<Fires>()
             .init_resource::<Mode>()
             .init_resource::<Needs>()
+            .init_resource::<Animals>()
             .init_resource::<GameClock>()
             .add_message::<TimeSpent>()
             .add_message::<Feedback>()
@@ -157,6 +173,7 @@ fn craft(
     mut inventory: ResMut<Inventory>,
     mut needs: ResMut<Needs>,
     mut fires: ResMut<Fires>,
+    animals: Res<Animals>,
     players: Query<(&GridPos, &Facing), With<Player>>,
     mut time_spent: MessageWriter<TimeSpent>,
     mut feedback: MessageWriter<Feedback>,
@@ -175,12 +192,16 @@ fn craft(
                 };
                 let target = pos.step(facing.0);
                 let owned = (recipe == Recipe::Axe && inventory.axe)
-                    || (recipe == Recipe::Pickaxe && inventory.pickaxe);
-                let site = grid
-                    .tile(target)
-                    .filter(|tile| tile.obstacle.is_none() && tile.biome != Biome::FrozenWater);
+                    || (recipe == Recipe::Pickaxe && inventory.pickaxe)
+                    || (recipe == Recipe::Bow && inventory.bow)
+                    || (recipe == Recipe::Coat && inventory.coat);
+                let site = grid.tile(target).filter(|tile| {
+                    tile.obstacle.is_none()
+                        && tile.biome != Biome::FrozenWater
+                        && !animals.occupies(target)
+                });
                 let problem = if owned {
-                    Some("Ya tienes esa herramienta")
+                    Some("Ya lo tienes")
                 } else if recipe.cost().iter().any(|&(i, n)| inventory.count(i) < n) {
                     Some("Faltan materiales")
                 } else if recipe.structure().is_some() && site.is_none() {
@@ -203,6 +224,11 @@ fn craft(
                     }
                     Recipe::Axe => inventory.axe = true,
                     Recipe::Pickaxe => inventory.pickaxe = true,
+                    Recipe::Bow => inventory.bow = true,
+                    Recipe::Coat => inventory.coat = true,
+                    Recipe::Arrows => {
+                        inventory.add(Item::Arrow, 5);
+                    }
                     _ => {}
                 }
                 if let (Some(structure), Some(Tile { biome, .. })) = (recipe.structure(), site) {

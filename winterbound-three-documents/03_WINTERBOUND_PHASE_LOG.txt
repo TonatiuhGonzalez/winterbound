@@ -15,9 +15,9 @@ BLOQUEADA, PAUSADA, COMPLETADA.
 ============================================================ RESUMEN
 GENERAL ============================================================
 
-Fase actual: Fase 6 (implementada, por probar). Fases 0, 1, 3, 4 y 5 COMPLETADAS;
-Fase 2 PAUSADA. Fases 7 a 9 sin código todavía. Última actualización:
-2026-12-24. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
+Fase actual: Fase 8 (decisiones en curso). Fases 0, 1, 3, 4, 5, 6 y 7
+COMPLETADAS; Fase 2 PAUSADA. Fases 8 y 9 sin código todavía. Última
+actualización: 2026-12-24. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
 (público). Rama principal de desarrollo: main.
 
 ============================================================ FASE 0 —
@@ -173,8 +173,8 @@ Game Over/reinicio (Fase 9). Notas:
 CRAFTING Y CONSTRUCCIÓN
 ============================================================
 
-Estado: EN CURSO
-Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Estado: COMPLETADA (arco y flechas aplazados a Fase 7)
+Fecha de inicio: 2026-12-20 Fecha de cierre: 2026-12-24 Responsable: Commits / PR:
 Resultado: Catálogo inicial de objetos fabricables confirmado (hacha,
 pico, arco, flechas, choza/refugio, fogata). Ubicación de crafting
 confirmada (modelo mixto: básico sin estación, avanzado con estación).
@@ -190,8 +190,8 @@ estructuras adicionales más allá de choza/fogata. Notas:
 ANIMALES, CAZA Y COMBATE
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
-Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Estado: COMPLETADA
+Fecha de inicio: 2026-12-20 Fecha de cierre: 2026-12-24 Responsable: Commits / PR:
 Resultado: Confirmado que caza y combate comparten el mismo sistema.
 Sistema de combate confirmado como resolución directa por acción (sin
 subsistema de turnos/iniciativa propio). Categorías iniciales de
@@ -440,6 +440,32 @@ herramienta: árbol 3+3+2, roca 2+1+1+1. Resultado / evidencia: en macOS,
 dormir una noche entera comprobados en Chrome con una copia que empezaba
 con materiales. Pendientes: que el usuario lo pruebe; arco y flechas (Fase
 7); refugio y fogata no se guardan (no hay guardado); probar en Windows.
+
+Fecha: 2026-12-24 Fase: Fase 6 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: El usuario la probó, pidió lista de teclas y luz de la fogata, dio
+el resultado por bueno y pidió continuar con la 7. Resultado / evidencia:
+commit 7e5beee en main; `cargo test` (32 pruebas) y `cargo clippy`
+correctos en macOS. Pendientes: arco y flechas (Fase 7); probar en Windows.
+
+Fecha: 2026-12-24 Fase: Fase 7 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Liebres, renos y lobos; ataque con E y arco con R; botín,
+carne, arco, flechas y abrigo. Decisiones registradas en
+01_WINTERBOUND_MASTER_SPEC.txt sección 9. Interpretaciones a revisar:
+carne se come con V; el botín va directo al inventario; los animales
+bloquean el paso; una flecha sin blanco no se gasta y las disparadas no se
+recuperan; el lobo se mueve y muerde en el mismo turno; densidades
+provisionales (liebre 1/600, reno 1/1800, lobo 1/800 casillas de bosque).
+Resultado / evidencia: en macOS, `cargo test` (39 pruebas) y `cargo clippy`
+correctos; fauna visible, disparo, abrigo y comer carne comprobados en
+Chrome con una copia con más animales; el lobo solo en pruebas. Pendientes:
+que el usuario lo pruebe; los animales no se guardan (no hay guardado);
+probar en Windows.
+
+Fecha: 2026-12-24 Fase: Fase 7 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: El usuario pidió continuar con la siguiente fase y hacer commit y
+push. Resultado / evidencia: en macOS, `cargo test` (39 pruebas) y `cargo
+clippy` correctos. Pendientes: el lobo no se ha comprobado en el navegador;
+probar en Windows.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

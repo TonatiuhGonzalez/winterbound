@@ -15,17 +15,29 @@ pub enum Item {
     Stone,
     Berries,
     Coal,
+    Meat,
+    Hide,
+    Arrow,
 }
 
 impl Item {
-    pub const ALL: [Item; 4] = [Item::Wood, Item::Stone, Item::Berries, Item::Coal];
+    pub const ALL: [Item; 7] = [
+        Item::Wood,
+        Item::Stone,
+        Item::Berries,
+        Item::Coal,
+        Item::Meat,
+        Item::Hide,
+        Item::Arrow,
+    ];
 
     fn half_weight(self) -> u32 {
         match self {
             Item::Wood => 4,
             Item::Stone => 6,
             Item::Berries => 1,
-            Item::Coal => 2,
+            Item::Coal | Item::Meat | Item::Hide => 2,
+            Item::Arrow => 1,
         }
     }
 
@@ -35,16 +47,21 @@ impl Item {
             Item::Stone => "piedra",
             Item::Berries => "bayas",
             Item::Coal => "carbón",
+            Item::Meat => "carne",
+            Item::Hide => "piel",
+            Item::Arrow => "flechas",
         }
     }
 }
 
 #[derive(Resource, Default)]
 pub struct Inventory {
-    counts: [u32; 4],
+    counts: [u32; 7],
     /// Las herramientas no pesan ni se rompen.
     pub axe: bool,
     pub pickaxe: bool,
+    pub bow: bool,
+    pub coat: bool,
 }
 
 impl Inventory {
@@ -97,6 +114,12 @@ impl Inventory {
         }
         if self.pickaxe {
             lines.push("pico".to_string());
+        }
+        if self.bow {
+            lines.push("arco".to_string());
+        }
+        if self.coat {
+            lines.push("abrigo (puesto)".to_string());
         }
         if lines.len() == 2 {
             lines.push("(vacío)".to_string());

@@ -9,7 +9,7 @@ use crate::movement::Player;
 const DAY_RADIUS: i32 = 3;
 const NIGHT_RADIUS: i32 = 2;
 
-fn reveal_radius(clock: GameClock) -> i32 {
+pub fn reveal_radius(clock: GameClock) -> i32 {
     if clock.is_night() {
         NIGHT_RADIUS
     } else {

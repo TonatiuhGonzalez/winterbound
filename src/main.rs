@@ -1,3 +1,4 @@
+mod animals;
 mod camera;
 mod clock;
 mod crafting;
@@ -40,6 +41,8 @@ fn main() {
             survival::SurvivalPlugin,
             restart::RestartPlugin,
             crafting::CraftingPlugin,
+            animals::AnimalsPlugin,
+            animals::AnimalViewPlugin,
         ))
         .run();
 }

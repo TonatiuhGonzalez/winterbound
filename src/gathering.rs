@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 
+use crate::animals::Animals;
 use crate::clock::{ClockSystems, TimeSpent};
 use crate::grid::{Grid, GridPos, Obstacle, Tile};
 use crate::input::GatherAction;
@@ -66,6 +67,7 @@ impl Plugin for GatheringPlugin {
         app.init_resource::<Damage>()
             .init_resource::<Mode>()
             .init_resource::<Needs>()
+            .init_resource::<Animals>()
             .add_message::<Feedback>()
             .add_message::<TimeSpent>()
             .add_systems(
@@ -87,6 +89,7 @@ fn gather(
     mut damage: ResMut<Damage>,
     mode: Res<Mode>,
     mut needs: ResMut<Needs>,
+    animals: Res<Animals>,
     players: Query<(&GridPos, &Facing), With<Player>>,
     mut time_spent: MessageWriter<TimeSpent>,
     mut feedback: MessageWriter<Feedback>,
@@ -98,6 +101,10 @@ fn gather(
         return;
     };
     let target = pos.step(facing.0);
+    // A un animal se le ataca: lo resuelve la caza.
+    if animals.occupies(target) {
+        return;
+    }
     let found = grid.tile(target).and_then(|tile| {
         let obstacle = tile.obstacle?;
         let (item, portions) = harvest(obstacle, inventory.axe, inventory.pickaxe)?;

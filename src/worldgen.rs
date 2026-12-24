@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use crate::animals::Animals;
 use crate::grid::{Biome, Grid, GridPos, Obstacle, Tile};
 
 pub const MAP_SIZE: i32 = 600;
@@ -33,20 +34,22 @@ impl Plugin for WorldPlugin {
 }
 
 fn create_world(mut commands: Commands) {
-    let (grid, start) = new_world();
+    let (grid, start, animals) = new_world();
+    commands.insert_resource(animals);
     commands.insert_resource(PlayerStart(start));
     commands.insert_resource(grid);
 }
 
-/// Mapa con una semilla nueva y su punto de partida.
-pub fn new_world() -> (Grid, GridPos) {
+/// Mapa con una semilla nueva, su punto de partida y sus animales.
+pub fn new_world() -> (Grid, GridPos, Animals) {
     let seed = web_time::SystemTime::now()
         .duration_since(web_time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos() as u64);
     info!("Semilla del mundo: {seed}");
     let grid = generate(seed, MAP_SIZE, MAP_SIZE);
     let start = find_start(&grid);
-    (grid, start)
+    let animals = Animals::spawn(&grid, seed);
+    (grid, start, animals)
 }
 
 pub fn generate(seed: u64, width: i32, height: i32) -> Grid {
@@ -99,7 +102,7 @@ fn quantile(values: impl Iterator<Item = f32>, share: f32) -> f32 {
 }
 
 /// Número pseudoaleatorio en [0, 1) fijo para cada semilla y coordenada.
-fn random(seed: u64, x: i32, y: i32) -> f32 {
+pub fn random(seed: u64, x: i32, y: i32) -> f32 {
     let mut z = seed
         .wrapping_add((x as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
         .wrapping_add((y as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F));

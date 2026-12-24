@@ -147,11 +147,11 @@ ANIMALES, CAZA Y COMBATE
 Objetivo: Implementar fauna, caza y las reglas de combate que se
 aprueben.
 
-Backlog: - [ ] Definir especies y comportamiento. - [ ] Definir reglas
-de caza. - [ ] Definir sistema de combate. - [ ] Implementar entidades
-animales. - [ ] Implementar comportamiento animal. - [ ] Implementar
-obtención de recursos por caza. - [ ] Implementar herramientas/armas
-aprobadas. - [ ] Implementar enemigos y combate, según diseño aprobado.
+Backlog: - [x] Definir especies y comportamiento. - [x] Definir reglas
+de caza. - [x] Definir sistema de combate. - [x] Implementar entidades
+animales. - [x] Implementar comportamiento animal. - [x] Implementar
+obtención de recursos por caza. - [x] Implementar herramientas/armas
+aprobadas. - [x] Implementar enemigos y combate, según diseño aprobado.
 
 Criterio de salida: - La caza y el combate funcionan de acuerdo con las
 reglas aprobadas.
