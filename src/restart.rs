@@ -41,8 +41,9 @@ fn restart(
     let Ok((entity, mut pos, mut facing, mut transform)) = players.single_mut() else {
         return;
     };
-    let (grid, start, animals) = new_world();
+    let (grid, start, animals, camp) = new_world();
     commands.insert_resource(animals);
+    commands.insert_resource(camp);
     *mode = Mode::Playing;
     *needs = Needs::default();
     *clock = GameClock::default();

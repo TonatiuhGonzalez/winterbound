@@ -29,7 +29,7 @@ fn harvest(obstacle: Obstacle, axe: bool, pickaxe: bool) -> Option<(Item, &'stat
         Obstacle::Rock if pickaxe => (Item::Stone, &[2, 1, 1, 1]),
         Obstacle::Rock => (Item::Stone, &[1, 1, 1, 0]),
         Obstacle::Bush => (Item::Berries, &[3]),
-        Obstacle::Campfire | Obstacle::Shelter => return None,
+        _ => return None,
     })
 }
 
@@ -39,7 +39,7 @@ fn energy_cost(obstacle: Obstacle) -> u32 {
         Obstacle::Tree => 6,
         Obstacle::Rock => 8,
         Obstacle::Bush => 4,
-        Obstacle::Campfire | Obstacle::Shelter => 0,
+        _ => 0,
     }
 }
 
@@ -103,6 +103,13 @@ fn gather(
     let target = pos.step(facing.0);
     // A un animal se le ataca: lo resuelve la caza.
     if animals.occupies(target) {
+        return;
+    }
+    // Con las personas y los almacenes trata el campamento.
+    if matches!(
+        grid.tile(target).and_then(|t| t.obstacle),
+        Some(Obstacle::Person | Obstacle::EnemyStore)
+    ) {
         return;
     }
     let found = grid.tile(target).and_then(|tile| {

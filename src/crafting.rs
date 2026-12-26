@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 
 use crate::animals::Animals;
+use crate::camp::Camp;
 use crate::clock::{ClockSystems, GameClock, TimeSpent};
 use crate::gathering::Feedback;
 use crate::grid::{Biome, Grid, GridPos, Obstacle, Tile};
@@ -147,6 +148,7 @@ impl Plugin for CraftingPlugin {
             .init_resource::<Mode>()
             .init_resource::<Needs>()
             .init_resource::<Animals>()
+            .init_resource::<Camp>()
             .init_resource::<GameClock>()
             .add_message::<TimeSpent>()
             .add_message::<Feedback>()
@@ -174,6 +176,7 @@ fn craft(
     mut needs: ResMut<Needs>,
     mut fires: ResMut<Fires>,
     animals: Res<Animals>,
+    mut camp: ResMut<Camp>,
     players: Query<(&GridPos, &Facing), With<Player>>,
     mut time_spent: MessageWriter<TimeSpent>,
     mut feedback: MessageWriter<Feedback>,
@@ -239,6 +242,9 @@ fn craft(
                             obstacle: Some(structure),
                         },
                     );
+                    if structure == Obstacle::Shelter {
+                        camp.add_shelter(target);
+                    }
                     if structure == Obstacle::Campfire {
                         // Arde desde que se termina de encender.
                         fires.light(target, clock.minutes() + minutes);

@@ -1,5 +1,6 @@
 mod animals;
 mod camera;
+mod camp;
 mod clock;
 mod crafting;
 mod fog;
@@ -38,11 +39,15 @@ fn main() {
             movement::MovementPlugin,
             render::RenderPlugin,
             camera::CameraPlugin,
+        ))
+        // Las tuplas de plugins admiten un máximo de 15.
+        .add_plugins((
             survival::SurvivalPlugin,
             restart::RestartPlugin,
             crafting::CraftingPlugin,
             animals::AnimalsPlugin,
             animals::AnimalViewPlugin,
+            camp::CampPlugin,
         ))
         .run();
 }

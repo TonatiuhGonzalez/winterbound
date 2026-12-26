@@ -31,6 +31,8 @@ pub enum MenuAction {
     Sleep,
     /// Abrir o cerrar la lista de recetas.
     Craft,
+    /// Abrir o cerrar el panel de la choza.
+    Camp,
     Cancel,
     Number(u32),
 }
@@ -113,6 +115,9 @@ fn read_survival_keys(
     }
     if keys.just_pressed(KeyCode::KeyZ) {
         menus.write(MenuAction::Sleep);
+    }
+    if keys.just_pressed(KeyCode::KeyG) {
+        menus.write(MenuAction::Camp);
     }
     if keys.just_pressed(KeyCode::KeyF) {
         menus.write(MenuAction::Craft);

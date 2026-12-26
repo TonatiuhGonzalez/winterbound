@@ -17,6 +17,13 @@ use crate::worldgen::random;
 const ACTIVE_RADIUS: i32 = 20;
 /// Distancia a la que detectan al jugador.
 const SIGHT: i32 = 3;
+const RAIDER_SIGHT: i32 = 4;
+/// Un enemigo no se aleja más de esto de su aldea.
+const RAIDER_RANGE: i32 = 8;
+const WOLF_DAMAGE: u32 = 10;
+const RAIDER_DAMAGE: u32 = 15;
+/// Distancia a la que un vigilante mantiene a los lobos.
+const GUARD_RADIUS: i32 = 4;
 const ARROW_RANGE: i32 = 4;
 const ATTACK_MINUTES: u32 = 10;
 const ATTACK_ENERGY: u32 = 4;
@@ -38,6 +45,8 @@ pub enum Species {
     Hare,
     Reindeer,
     Wolf,
+    /// Enemigo de una aldea.
+    Raider,
 }
 
 impl Species {
@@ -45,6 +54,7 @@ impl Species {
         match self {
             Species::Hare => 1,
             Species::Reindeer | Species::Wolf => 3,
+            Species::Raider => 4,
         }
     }
 
@@ -53,6 +63,7 @@ impl Species {
             Species::Hare => &[(Item::Meat, 1), (Item::Hide, 1)],
             Species::Reindeer => &[(Item::Meat, 4), (Item::Hide, 3)],
             Species::Wolf => &[(Item::Hide, 2)],
+            Species::Raider => &[],
         }
     }
 
@@ -61,6 +72,7 @@ impl Species {
             Species::Hare => "liebre",
             Species::Reindeer => "reno",
             Species::Wolf => "lobo",
+            Species::Raider => "enemigo",
         }
     }
 }
@@ -72,6 +84,10 @@ struct Animal {
     hits_left: u32,
     /// Las presas huyen un turno sí y otro no.
     resting: bool,
+    /// Aldea (o choza asaltada) a la que pertenece un enemigo.
+    home: GridPos,
+    /// Vino en un asalto y se retira al amanecer.
+    raiding: bool,
 }
 
 impl Animal {
@@ -81,6 +97,8 @@ impl Animal {
             pos,
             hits_left: species.hits(),
             resting: true,
+            home: pos,
+            raiding: false,
         }
     }
 }
@@ -130,6 +148,30 @@ impl Animals {
         self.all.iter().any(|a| a.pos == pos)
     }
 
+    pub fn add_raider(&mut self, pos: GridPos, home: GridPos, raiding: bool) {
+        self.all.push(Animal {
+            home,
+            raiding,
+            ..Animal::new(Species::Raider, pos)
+        });
+    }
+
+    pub fn remove(&mut self, pos: GridPos) {
+        self.all.retain(|a| a.pos != pos);
+    }
+
+    /// Si quedan enemigos de esa aldea o choza.
+    pub fn defends(&self, home: GridPos) -> bool {
+        self.all
+            .iter()
+            .any(|a| a.species == Species::Raider && a.home == home)
+    }
+
+    /// Los asaltantes se retiran.
+    pub fn end_raid(&mut self) {
+        self.all.retain(|a| !a.raiding);
+    }
+
     fn roll(&mut self) -> u64 {
         // xorshift
         self.rng ^= self.rng << 13;
@@ -138,18 +180,27 @@ impl Animals {
         self.rng
     }
 
-    /// Un turno de 10 minutos. Devuelve cuántas mordidas recibe el jugador.
-    pub fn turn(&mut self, grid: &Grid, fires: &Fires, player: GridPos, minute: u32) -> u32 {
+    /// Un turno de 10 minutos. Devuelve el daño que recibe el jugador.
+    pub fn turn(
+        &mut self,
+        grid: &Grid,
+        fires: &Fires,
+        guarded: &[GridPos],
+        player: GridPos,
+        minute: u32,
+    ) -> u32 {
         let sheltered = grid.tile(player).and_then(|t| t.obstacle) == Some(Obstacle::Shelter);
         let protected = sheltered || fires.warms(player, minute);
-        let mut bites = 0;
+        let mut harm = 0;
         for i in 0..self.all.len() {
             let mut animal = self.all[i];
             let distance = distance_squared(animal.pos, player);
             if distance > ACTIVE_RADIUS * ACTIVE_RADIUS {
                 continue;
             }
-            let seen = distance <= SIGHT * SIGHT;
+            let raider = animal.species == Species::Raider;
+            let sight = if raider { RAIDER_SIGHT } else { SIGHT };
+            let seen = distance <= sight * sight;
             let wolf = animal.species == Species::Wolf;
             let free = |pos: GridPos, all: &[Animal]| {
                 pos != player
@@ -157,10 +208,32 @@ impl Animals {
                     && !all.iter().any(|a| a.pos == pos)
                     // El lobo no entra en la luz; si ya está dentro, sale.
                     && !(wolf && !fires.warms(animal.pos, minute) && fires.warms(pos, minute))
+                    && !(wolf
+                        && guarded.iter().any(|&g| {
+                            distance_squared(pos, g) <= GUARD_RADIUS * GUARD_RADIUS
+                                && distance_squared(pos, g) < distance_squared(animal.pos, g)
+                        }))
             };
             // El lobo atrapado en la luz se aleja; si no, persigue.
             let lit = wolf && fires.warms(animal.pos, minute);
-            let next = if wolf && seen && !lit {
+            let next = if raider {
+                // Persigue sin salir de su territorio; si pierde de vista, vuelve.
+                let goal = if seen { player } else { animal.home };
+                let near = distance_squared(animal.pos, goal);
+                (near > 1)
+                    .then(|| {
+                        DIRECTIONS
+                            .map(|d| animal.pos.step(d))
+                            .into_iter()
+                            .filter(|&p| free(p, &self.all))
+                            .filter(|&p| distance_squared(p, goal) < near)
+                            .filter(|&p| {
+                                distance_squared(p, animal.home) <= RAIDER_RANGE * RAIDER_RANGE
+                            })
+                            .min_by_key(|&p| distance_squared(p, goal))
+                    })
+                    .flatten()
+            } else if wolf && seen && !lit {
                 (distance > 1)
                     .then(|| {
                         DIRECTIONS
@@ -190,12 +263,16 @@ impl Animals {
                 (roll.is_multiple_of(4) && free(step, &self.all)).then_some(step)
             };
             animal.pos = next.unwrap_or(animal.pos);
-            if wolf && !protected && distance_squared(animal.pos, player) == 1 {
-                bites += 1;
+            if distance_squared(animal.pos, player) == 1 {
+                if raider {
+                    harm += RAIDER_DAMAGE;
+                } else if wolf && !protected {
+                    harm += WOLF_DAMAGE;
+                }
             }
             self.all[i] = animal;
         }
-        bites
+        harm
     }
 
     /// Golpea al animal de la casilla. Devuelve su especie y si ha muerto.
@@ -226,6 +303,9 @@ impl Animals {
     }
 }
 
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct AnimalsSystems;
+
 pub struct AnimalsPlugin;
 
 impl Plugin for AnimalsPlugin {
@@ -238,6 +318,7 @@ impl Plugin for AnimalsPlugin {
             .add_systems(
                 Update,
                 attack
+                    .in_set(AnimalsSystems)
                     .after(MovementSystems)
                     .after(GatheringSystems)
                     .before(SurvivalSystems),
@@ -312,7 +393,11 @@ fn attack(
                 lost = " (no cabía todo)";
             }
         }
-        format!("Cazaste: {}. {}{lost}", species.name(), got.join(", "))
+        if got.is_empty() {
+            format!("Eliminaste: {}", species.name())
+        } else {
+            format!("Cazaste: {}. {}{lost}", species.name(), got.join(", "))
+        }
     } else {
         format!("Golpeaste: {}", species.name())
     };
@@ -363,6 +448,7 @@ fn draw(
             Species::Hare => (6.0, [0.75, 0.60, 0.42]),
             Species::Reindeer => (12.0, [0.50, 0.30, 0.15]),
             Species::Wolf => (10.0, [0.12, 0.08, 0.16]),
+            Species::Raider => (12.0, [0.50, 0.00, 0.12]),
         };
         let light = if fires.warms(animal.pos, clock.minutes()) {
             1.0
@@ -396,9 +482,9 @@ mod tests {
     fn a_wolf_closes_in_and_bites() {
         let (grid, mut animals) = with(Species::Wolf, 8);
         let fires = Fires::default();
-        assert_eq!(animals.turn(&grid, &fires, PLAYER, 0), 0);
+        assert_eq!(animals.turn(&grid, &fires, &[], PLAYER, 0), 0);
         assert_eq!(animals.all[0].pos.x, 7);
-        assert_eq!(animals.turn(&grid, &fires, PLAYER, 0), 1);
+        assert_eq!(animals.turn(&grid, &fires, &[], PLAYER, 0), 10);
         assert_eq!(animals.all[0].pos.x, 6);
     }
 
@@ -407,7 +493,7 @@ mod tests {
         let (mut grid, mut animals) = with(Species::Wolf, 6);
         let mut fires = Fires::default();
         fires.light(PLAYER, 0);
-        assert_eq!(animals.turn(&grid, &fires, PLAYER, 0), 0);
+        assert_eq!(animals.turn(&grid, &fires, &[], PLAYER, 0), 0);
         assert!(animals.all[0].pos.x > 6);
 
         let (_, mut animals) = with(Species::Wolf, 6);
@@ -418,14 +504,23 @@ mod tests {
                 ..Tile::PLAIN
             },
         );
-        assert_eq!(animals.turn(&grid, &Fires::default(), PLAYER, 0), 0);
+        assert_eq!(animals.turn(&grid, &Fires::default(), &[], PLAYER, 0), 0);
+    }
+
+    #[test]
+    fn a_guard_keeps_the_wolf_away() {
+        let (grid, mut animals) = with(Species::Wolf, 10);
+        for _ in 0..5 {
+            animals.turn(&grid, &Fires::default(), &[PLAYER], PLAYER, 0);
+        }
+        assert!(distance_squared(animals.all[0].pos, PLAYER) > 16);
     }
 
     #[test]
     fn prey_flees_at_half_speed() {
         let (grid, mut animals) = with(Species::Hare, 7);
         for _ in 0..2 {
-            animals.turn(&grid, &Fires::default(), PLAYER, 0);
+            animals.turn(&grid, &Fires::default(), &[], PLAYER, 0);
         }
         assert_eq!(distance_squared(animals.all[0].pos, PLAYER), 9);
     }

@@ -163,13 +163,13 @@ SUPERVIVIENTES, NPC Y ASENTAMIENTOS
 Objetivo: Implementar personas encontradas, asignación de tareas y
 aldeas enemigas.
 
-Backlog: - [ ] Definir reclutamiento y condiciones. - [ ] Definir
-necesidades de NPC. - [ ] Definir catálogo de tareas asignables. - [ ]
-Definir requisitos y resultados de cada tarea. - [ ] Implementar NPC. -
-[ ] Implementar asignación individual de tareas. - [ ] Implementar
-ejecución y seguimiento de tareas. - [ ] Definir y crear
-asentamientos. - [ ] Implementar comportamiento de aldeas enemigas. - [
-] Implementar interacciones aprobadas.
+Backlog: - [x] Definir reclutamiento y condiciones. - [x] Definir
+necesidades de NPC. - [x] Definir catálogo de tareas asignables. - [x]
+Definir requisitos y resultados de cada tarea. - [x] Implementar NPC. -
+[x] Implementar asignación individual de tareas. - [x] Implementar
+ejecución y seguimiento de tareas. - [x] Definir y crear
+asentamientos. - [x] Implementar comportamiento de aldeas enemigas. - [x]
+Implementar interacciones aprobadas.
 
 Criterio de salida: - El jugador puede gestionar NPC y asentamientos
 conforme a las reglas aprobadas.

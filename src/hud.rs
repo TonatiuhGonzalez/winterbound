@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use crate::camp::Camp;
 use crate::clock::{ClockSystems, GameClock};
 use crate::crafting::Recipe;
 use crate::gathering::Feedback;
@@ -17,7 +18,7 @@ const FEEDBACK_SECONDS: f32 = 2.0;
 
 /// Ayuda fija de teclas al pie de la pantalla.
 const CONTROLS: &str =
-    "Flechas: moverse   E: recolectar/golpear   R: disparar   F: fabricar   Z: dormir   I: inventario\n\
+    "Flechas: moverse   E: recolectar/golpear/hablar   R: disparar   F: fabricar   Z: dormir   I: inventario   G: choza\n\
      C: comer baya, V: carne (inventario)   1-9: elegir   Esc: cancelar   Enter: nueva partida al morir";
 
 #[derive(Component)]
@@ -190,11 +191,13 @@ fn update_overlay(
     mode: Res<Mode>,
     needs: Res<Needs>,
     inventory: Res<Inventory>,
+    camp: Res<Camp>,
     mut overlays: Query<(&mut Visibility, &mut BackgroundColor), With<Overlay>>,
     mut texts: Query<&mut Text, With<OverlayText>>,
 ) {
     let (content, darkness) = match *mode {
         Mode::Playing => (String::new(), 0.0),
+        Mode::Camp(home) => (camp.panel(home), 0.85),
         Mode::Crafting => {
             let lines: Vec<String> = Recipe::ALL
                 .iter()

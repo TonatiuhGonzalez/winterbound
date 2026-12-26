@@ -49,6 +49,10 @@ pub enum Obstacle {
     Campfire,
     /// La choza se puede pisar.
     Shelter,
+    /// Alguien perdido, a la espera de unirse.
+    Person,
+    EnemyHut,
+    EnemyStore,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

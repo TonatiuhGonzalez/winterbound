@@ -15,8 +15,8 @@ BLOQUEADA, PAUSADA, COMPLETADA.
 ============================================================ RESUMEN
 GENERAL ============================================================
 
-Fase actual: Fase 8 (decisiones en curso). Fases 0, 1, 3, 4, 5, 6 y 7
-COMPLETADAS; Fase 2 PAUSADA. Fases 8 y 9 sin código todavía. Última
+Fase actual: Fase 8 (implementada, por probar). Fases 0, 1, 3, 4, 5, 6 y 7
+COMPLETADAS; Fase 2 PAUSADA. Fase 9 sin código todavía. Última
 actualización: 2026-12-24. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
 (público). Rama principal de desarrollo: main.
 
@@ -205,7 +205,7 @@ de daño, alcance y defensa. Notas:
 SUPERVIVIENTES, NPC Y ASENTAMIENTOS
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
+Estado: EN CURSO
 Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
 Resultado: Reclutamiento confirmado como condicional (no automático).
 Catálogo inicial de tareas asignables confirmado (recolección,
@@ -466,6 +466,22 @@ Resumen: El usuario pidió continuar con la siguiente fase y hacer commit y
 push. Resultado / evidencia: en macOS, `cargo test` (39 pruebas) y `cargo
 clippy` correctos. Pendientes: el lobo no se ha comprobado en el navegador;
 probar en Windows.
+
+Fecha: 2026-12-24 Fase: Fase 8 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Personas perdidas, reclutamiento, panel de choza (G) con
+tareas y almacén, aldeas enemigas con botín y asaltos. Decisiones
+registradas en 01_WINTERBOUND_MASTER_SPEC.txt sección 10. Interpretaciones
+a revisar: tecla G y sus opciones; almacén común a todas las chozas y sin
+límite; las personas perdidas son casillas azules que bloquean el paso; la
+comida se descuenta sola (carne con hambre <= 75, bayas <= 95); los
+vigilantes alejan a los lobos 4 casillas; "jugador presente" en un asalto =
+a 10 casillas o menos; los asaltantes se retiran a las 06:00; los enemigos
+no temen al fuego y atacan dentro de la choza; el enemigo no deja botín
+propio. Resultado / evidencia: en macOS, `cargo test` (45 pruebas) y
+`cargo clippy` correctos; reclutar, panel y enemigo visible comprobados en
+Chrome con una copia preparada; asaltos, saqueo y trabajo solo en pruebas.
+Pendientes: que el usuario lo pruebe; nada se guarda entre sesiones (Fase
+9); probar en Windows.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

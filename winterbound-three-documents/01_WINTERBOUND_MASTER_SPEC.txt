@@ -461,6 +461,26 @@ enemigos. CONFIRMADO. - Los asentamientos enemigos son exclusivamente
 hostiles; no hay comercio ni diplomacia con ellos. CONFIRMADO. -
 Tamaño, comportamiento y generación: POR DEFINIR.
 
+Decisiones de Fase 8 (CONFIRMADAS; sustituyen a lo marcado POR DEFINIR
+arriba):
+- Reclutar: hace falta una choza con sitio y dar comida (2 de carne o 6
+  bayas). Cada choza aloja 2; sin límite total.
+- Viven en la choza; su trabajo da resultados con el tiempo, sin verlos
+  moverse. Trabajan de 06:00 a 21:00 y descansan hasta las 06:00.
+- Tienen salud, hambre y temperatura como el jugador; su hambre baja a la
+  mitad de velocidad. La choza los protege del frío. Pueden morir.
+- Comen de un almacén en la choza, donde también dejan su trabajo. El
+  panel de la choza se abre con G, dentro de ella o al lado.
+- Tareas (una a la vez), por cada 6 horas: recolectar, 5 madera; cazar,
+  1 carne; vigilar, ningún lobo se acerca a la choza.
+- Mapa: 200 personas perdidas y 8 aldeas enemigas.
+- Aldeas: grandes, con 6 enemigos, chozas y un almacén. Enemigo: te persigue
+  si te ve a 4 casillas, 15 de daño, aguanta 4 golpes, no se aleja de su
+  aldea. Sin enemigos, su almacén da 20 madera, 10 carne y 8 pieles.
+- Asaltos: cada noche 1 posibilidad de 7, a las 20:00. Aparecen 3 enemigos
+  junto a la choza; cada vigilante elimina a uno. Si el jugador no está,
+  los que queden roban la mitad del almacén.
+
 ============================================================ 11. MUERTE,
 PARTIDA Y GUARDADO
 ============================================================

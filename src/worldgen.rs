@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 
 use crate::animals::Animals;
+use crate::camp::Camp;
 use crate::grid::{Biome, Grid, GridPos, Obstacle, Tile};
 
 pub const MAP_SIZE: i32 = 600;
@@ -34,22 +35,24 @@ impl Plugin for WorldPlugin {
 }
 
 fn create_world(mut commands: Commands) {
-    let (grid, start, animals) = new_world();
+    let (grid, start, animals, camp) = new_world();
     commands.insert_resource(animals);
+    commands.insert_resource(camp);
     commands.insert_resource(PlayerStart(start));
     commands.insert_resource(grid);
 }
 
 /// Mapa con una semilla nueva, su punto de partida y sus animales.
-pub fn new_world() -> (Grid, GridPos, Animals) {
+pub fn new_world() -> (Grid, GridPos, Animals, Camp) {
     let seed = web_time::SystemTime::now()
         .duration_since(web_time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos() as u64);
     info!("Semilla del mundo: {seed}");
-    let grid = generate(seed, MAP_SIZE, MAP_SIZE);
+    let mut grid = generate(seed, MAP_SIZE, MAP_SIZE);
     let start = find_start(&grid);
-    let animals = Animals::spawn(&grid, seed);
-    (grid, start, animals)
+    let mut animals = Animals::spawn(&grid, seed);
+    let camp = Camp::populate(&mut grid, &mut animals, start, seed);
+    (grid, start, animals, camp)
 }
 
 pub fn generate(seed: u64, width: i32, height: i32) -> Grid {
@@ -191,7 +194,7 @@ mod tests {
             Some(Obstacle::Tree | Obstacle::Bush) => t.biome == Biome::SnowForest,
             Some(Obstacle::Rock) => t.biome != Biome::FrozenWater,
             None => true,
-            Some(Obstacle::Campfire | Obstacle::Shelter) => false,
+            Some(_) => false,
         }));
     }
 
