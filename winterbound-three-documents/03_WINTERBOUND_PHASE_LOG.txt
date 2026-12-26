@@ -15,7 +15,7 @@ BLOQUEADA, PAUSADA, COMPLETADA.
 ============================================================ RESUMEN
 GENERAL ============================================================
 
-Fase actual: Fase 9 (EN CURSO). Fases 0, 1, 3, 4, 5, 6, 7 y 8
+Fase actual: ninguna en curso (Fase 9 cerrada). Fases 0, 1, 3, 4, 5, 6, 7, 8 y 9
 COMPLETADAS; Fase 2 PAUSADA. Última actualización: 2026-12-25. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
 (público). Rama principal de desarrollo: main.
 
@@ -221,23 +221,18 @@ Notas:
 GUARDADO, INTERFAZ Y CONTENIDO FINAL
 ============================================================
 
-Estado: EN CURSO (solo resolución de decisiones, sin código todavía)
-Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
-Resultado: Múltiples slots de guardado confirmados. Flujo de Game Over
-confirmado (resumen/estadísticas y luego menú principal). Audio
-confirmado como fuera de alcance por ahora. Idiomas confirmados
-(español e inglés). Pruebas ejecutadas: Decisiones actualizadas en
-documento principal: Sección 3 (Audio, Idiomas) y Sección 11 (Muerte,
-partida y guardado). También se reescribió la sección 12 para
-sincronizarla con el estado real de todas las secciones (estaba
-desactualizada). Pendientes / bloqueos: Contenido exacto del resumen de
-Game Over, formato de guardado/política de copias de seguridad, enfoque
-de localización, accesibilidad y otras opciones, y distribución/
-publicación específica (tiendas, requisitos de Android). Notas: Con
-esto se completó una primera pasada de clarificación conceptual sobre
-todas las fases (0-9); quedan pendientes mayormente valores numéricos
-exactos y catálogos detallados, a resolver cuando se implemente cada
-fase.
+Estado: COMPLETADA
+Fecha de inicio: 2026-12-20 Fecha de cierre: 2026-12-25 Responsable:
+Commits / PR: 77db355 en main.
+Resultado: Menú con 3 ranuras, guardado automático con versión y
+validación, resumen de muerte, español/inglés, cuatro sonidos y carga de
+imágenes propias. Pruebas ejecutadas: en macOS, `cargo test` (49 pruebas),
+`cargo clippy`, build Web de publicación (wasm 38.3 MB, 11.0 MB con gzip) y
+recorrido en Chrome. Decisiones actualizadas en documento principal:
+secciones 3, 11 y 12. Pendientes / bloqueos (la fase se cierra con ellos):
+arte final (lo aporta el usuario), pruebas de rendimiento, escuchar los
+sonidos, probar en Windows, publicar el juego (no se ha distribuido en
+ningún sitio) y accesibilidad. Tutorial: no aprobado.
 
 ============================================================ HISTORIAL
 DE CAMBIOS DE FASE
@@ -503,6 +498,11 @@ comprobaron menú, continuar tras recargar, idioma, muerte, imágenes de
 jugador, suelo y roca, y que no se guarda estando quieto. Pendientes: arte
 final (lo aporta el usuario); escuchar los sonidos; pruebas de rendimiento;
 que el usuario lo pruebe; probar en Windows.
+
+Fecha: 2026-12-25 Fase: Fase 9 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: El usuario pidió cerrar la fase. Resultado / evidencia: commit
+77db355 en main. Pendientes: arte final, pruebas de rendimiento, sonidos sin
+escuchar, Windows y publicación.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:
