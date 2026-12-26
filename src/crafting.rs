@@ -1,5 +1,6 @@
 //! Fabricación desde el menú y estructuras que se levantan en el mapa.
 
+use crate::i18n::tr;
 use bevy::prelude::*;
 
 use crate::animals::Animals;
@@ -46,14 +47,14 @@ impl Recipe {
 
     fn name(self) -> &'static str {
         match self {
-            Recipe::Campfire | Recipe::CoalCampfire => "Fogata",
-            Recipe::Coal => "Carbón x2",
-            Recipe::Axe => "Hacha",
-            Recipe::Pickaxe => "Pico",
-            Recipe::Shelter => "Choza",
-            Recipe::Bow => "Arco",
-            Recipe::Arrows => "Flechas x5",
-            Recipe::Coat => "Abrigo",
+            Recipe::Campfire | Recipe::CoalCampfire => tr("Fogata", "Campfire"),
+            Recipe::Coal => tr("Carbón x2", "Coal x2"),
+            Recipe::Axe => tr("Hacha", "Axe"),
+            Recipe::Pickaxe => tr("Pico", "Pickaxe"),
+            Recipe::Shelter => tr("Choza", "Shelter"),
+            Recipe::Bow => tr("Arco", "Bow"),
+            Recipe::Arrows => tr("Flechas x5", "Arrows x5"),
+            Recipe::Coat => tr("Abrigo", "Coat"),
         }
     }
 
@@ -108,6 +109,7 @@ impl Recipe {
     }
 }
 
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct Fire {
     pos: GridPos,
     from: u32,
@@ -115,7 +117,7 @@ struct Fire {
 }
 
 /// Fogatas encendidas.
-#[derive(Resource, Default)]
+#[derive(Resource, Default, serde::Serialize, serde::Deserialize, Clone)]
 pub struct Fires(Vec<Fire>);
 
 impl Fires {
@@ -204,11 +206,11 @@ fn craft(
                         && !animals.occupies(target)
                 });
                 let problem = if owned {
-                    Some("Ya lo tienes")
+                    Some(tr("Ya lo tienes", "You already have it"))
                 } else if recipe.cost().iter().any(|&(i, n)| inventory.count(i) < n) {
-                    Some("Faltan materiales")
+                    Some(tr("Faltan materiales", "Missing materials"))
                 } else if recipe.structure().is_some() && site.is_none() {
-                    Some("No se puede construir ahí")
+                    Some(tr("No se puede construir ahí", "You cannot build there"))
                 } else {
                     None
                 };
@@ -251,7 +253,11 @@ fn craft(
                     }
                 }
                 time_spent.write(TimeSpent(minutes));
-                feedback.write(Feedback(format!("Hecho: {}", recipe.name())));
+                feedback.write(Feedback(format!(
+                    "{}: {}",
+                    tr("Hecho", "Done"),
+                    recipe.name()
+                )));
             }
             _ => {}
         }

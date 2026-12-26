@@ -181,13 +181,12 @@ GUARDADO, INTERFAZ Y CONTENIDO FINAL
 Objetivo: Completar los sistemas de producto necesarios para una versión
 jugable distribuible.
 
-Backlog: - [ ] Definir política de guardado y permadeath. - [ ]
-Implementar guardado/carga. - [ ] Implementar validación/versionado de
-partidas guardadas. - [ ] Implementar menús y pantallas. - [ ]
-Implementar HUD completo. - [ ] Incorporar arte final. - [ ] Incorporar
-audio si se aprueba. - [ ] Incorporar tutorial/ayudas si se aprueba. - [
-] Realizar pruebas de regresión. - [ ] Realizar pruebas de
-rendimiento. - [ ] Preparar builds para plataformas aprobadas.
+Backlog: - [x] Definir política de guardado y permadeath. - [x]
+Implementar guardado/carga. - [x] Implementar validación/versionado de
+partidas guardadas. - [x] Implementar menús y pantallas. - [x]
+Implementar HUD completo. - [ ] Incorporar arte final. - [x] Incorporar
+audio si se aprueba. - [ ] Incorporar tutorial/ayudas si se aprueba. - [x] Realizar pruebas de regresión. - [ ] Realizar pruebas de
+rendimiento. - [x] Preparar builds para plataformas aprobadas.
 
 Criterio de salida: - La versión cumple las características aprobadas en
 el documento principal. - La partida puede iniciarse, jugarse, guardarse

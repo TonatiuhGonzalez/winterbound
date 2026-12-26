@@ -1,5 +1,6 @@
 //! Supervivencia: salud, temperatura, hambre, energía, sueño y muerte.
 
+use crate::i18n::tr;
 use bevy::prelude::*;
 
 use crate::animals::Animals;
@@ -11,6 +12,7 @@ use crate::grid::{Grid, GridPos, Obstacle};
 use crate::input::{EatAction, MenuAction};
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::Player;
+use crate::sound::Sfx;
 
 /// Salud, temperatura y hambre se guardan en fracciones de punto para que
 /// las tasas por cada 10 minutos sean números enteros.
@@ -40,7 +42,7 @@ const SLEEP_ENERGY: u32 = 2;
 const FULL_REST_MINUTES: u32 = 8 * 60;
 
 /// De qué ha muerto el jugador.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Cause {
     Cold,
     Hunger,
@@ -51,10 +53,10 @@ pub enum Cause {
 impl Cause {
     pub fn name(self) -> &'static str {
         match self {
-            Cause::Cold => "frío",
-            Cause::Hunger => "hambre",
-            Cause::ColdAndHunger => "frío y hambre",
-            Cause::Attack => "un ataque",
+            Cause::Cold => tr("frío", "cold"),
+            Cause::Hunger => tr("hambre", "hunger"),
+            Cause::ColdAndHunger => tr("frío y hambre", "cold and hunger"),
+            Cause::Attack => tr("un ataque", "an attack"),
         }
     }
 }
@@ -83,7 +85,7 @@ fn exposure(grid: &Grid, fires: &Fires, coat: bool, pos: GridPos, minute: u32) -
     }
 }
 
-#[derive(Resource, Clone, Copy, Debug)]
+#[derive(Resource, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Needs {
     health: u32,
     temperature: u32,
@@ -125,6 +127,10 @@ impl Needs {
             hunger_step: HUNGER_STEP / 2,
             ..default()
         }
+    }
+
+    pub fn death(self) -> Option<Cause> {
+        self.death
     }
 
     pub fn is_dead(self) -> bool {
@@ -269,6 +275,8 @@ struct Rest {
 pub enum Mode {
     #[default]
     Playing,
+    /// Menú principal.
+    Menu,
     ChoosingSleep,
     Crafting,
     /// Panel de la choza situada en esa casilla.
@@ -286,6 +294,7 @@ impl Plugin for SurvivalPlugin {
         app.init_resource::<Needs>()
             .init_resource::<Mode>()
             .add_message::<TimeSpent>()
+            .add_message::<Sfx>()
             .add_message::<Feedback>()
             .init_resource::<Camp>()
             .init_resource::<Fires>()
@@ -351,7 +360,9 @@ fn sleep(
         match (*mode, action) {
             (Mode::Playing, MenuAction::Sleep) if !open.0 => {
                 if needs.is_cold() {
-                    feedback.write(Feedback("Hace demasiado frío para dormir".into()));
+                    feedback.write(Feedback(
+                        tr("Hace demasiado frío para dormir", "It is too cold to sleep").into(),
+                    ));
                 } else {
                     *mode = Mode::ChoosingSleep;
                 }
@@ -371,14 +382,17 @@ fn sleep(
                 *mode = needs.death.map_or(Mode::Playing, Mode::Dead);
                 let slept = rest.minutes;
                 let woken = if rest.bitten {
-                    ". Un ataque te despertó"
+                    tr(". Un ataque te despertó", ". An attack woke you up")
                 } else if slept < hours * 60 {
-                    ". El frío te despertó"
+                    tr(". El frío te despertó", ". The cold woke you up")
                 } else {
                     ""
                 };
                 let (h, m) = (slept / 60, slept % 60);
-                feedback.write(Feedback(format!("Dormiste {h} h {m:02} min{woken}")));
+                feedback.write(Feedback(format!(
+                    "{} {h} h {m:02} min{woken}",
+                    tr("Dormiste", "You slept")
+                )));
             }
             _ => {}
         }
@@ -393,6 +407,7 @@ fn eat(
     mut needs: ResMut<Needs>,
     mut inventory: ResMut<Inventory>,
     mut feedback: MessageWriter<Feedback>,
+    mut sounds: MessageWriter<Sfx>,
 ) {
     let Some(&EatAction(food)) = actions.read().last() else {
         return;
@@ -401,14 +416,23 @@ fn eat(
         return;
     }
     let (value, eaten, missing) = if food == Item::Meat {
-        (MEAT_FOOD, "Comiste carne", "No tienes carne")
+        (
+            MEAT_FOOD,
+            tr("Comiste carne", "You ate meat"),
+            tr("No tienes carne", "You have no meat"),
+        )
     } else {
-        (BERRY_FOOD, "Comiste una baya", "No tienes bayas")
+        (
+            BERRY_FOOD,
+            tr("Comiste una baya", "You ate a berry"),
+            tr("No tienes bayas", "You have no berries"),
+        )
     };
     let message = if needs.hunger >= FULL {
-        "No tienes hambre"
+        tr("No tienes hambre", "You are not hungry")
     } else if inventory.remove(food) {
         needs.hunger = (needs.hunger + value).min(FULL);
+        sounds.write(Sfx::Eat);
         eaten
     } else {
         missing

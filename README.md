@@ -7,6 +7,8 @@ Videojuego de supervivencia 2D en Rust + Bevy. La especificación
 completa del juego vive en `winterbound-three-documents/`; ese
 directorio es la fuente de verdad del diseño, no este README.
 
+Las imágenes del juego van en `assets/sprites/` (ver su README).
+
 ## Requisitos
 
 - Rust canal stable, instalado vía [rustup](https://rustup.rs). En

@@ -1,5 +1,6 @@
 //! Recolección de la casilla que el jugador tiene enfrente.
 
+use crate::i18n::tr;
 use std::collections::HashMap;
 
 use bevy::prelude::*;
@@ -10,6 +11,7 @@ use crate::grid::{Grid, GridPos, Obstacle, Tile};
 use crate::input::GatherAction;
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::{Facing, MovementSystems, Player};
+use crate::sound::Sfx;
 use crate::survival::{Mode, Needs};
 
 /// Aviso breve para el jugador.
@@ -48,6 +50,14 @@ fn energy_cost(obstacle: Obstacle) -> u32 {
 pub struct Damage(HashMap<GridPos, usize>);
 
 impl Damage {
+    pub fn entries(&self) -> Vec<(GridPos, usize)> {
+        self.0.iter().map(|(&pos, &hits)| (pos, hits)).collect()
+    }
+
+    pub fn from_entries(entries: Vec<(GridPos, usize)>) -> Self {
+        Self(entries.into_iter().collect())
+    }
+
     /// Fracción de vida de un recurso ya golpeado; `None` si está intacto.
     pub fn health(&self, grid: &Grid, pos: GridPos) -> Option<f32> {
         let hits = *self.0.get(&pos)?;
@@ -70,6 +80,7 @@ impl Plugin for GatheringPlugin {
             .init_resource::<Animals>()
             .add_message::<Feedback>()
             .add_message::<TimeSpent>()
+            .add_message::<Sfx>()
             .add_systems(
                 Update,
                 gather
@@ -93,6 +104,7 @@ fn gather(
     players: Query<(&GridPos, &Facing), With<Player>>,
     mut time_spent: MessageWriter<TimeSpent>,
     mut feedback: MessageWriter<Feedback>,
+    mut sounds: MessageWriter<Sfx>,
 ) {
     if actions.read().count() == 0 || open.0 || *mode != Mode::Playing {
         return;
@@ -118,7 +130,9 @@ fn gather(
         Some((tile.biome, obstacle, item, portions))
     });
     let Some((biome, obstacle, item, portions)) = found else {
-        feedback.write(Feedback("No hay nada que recolectar".into()));
+        feedback.write(Feedback(
+            tr("No hay nada que recolectar", "There is nothing to gather").into(),
+        ));
         return;
     };
 
@@ -127,7 +141,7 @@ fn gather(
     let added = inventory.add(item, quantity);
     // Si no cabe ni una unidad de la porción, el golpe no se da.
     if quantity > 0 && added == 0 {
-        feedback.write(Feedback("Inventario lleno".into()));
+        feedback.write(Feedback(tr("Inventario lleno", "Inventory full").into()));
         return;
     }
     if hits + 1 == portions.len() {
@@ -143,9 +157,10 @@ fn gather(
         damage.0.insert(target, hits + 1);
     }
     time_spent.write(TimeSpent(needs.act(HIT_MINUTES, energy_cost(obstacle))));
+    sounds.write(Sfx::Hit);
     if quantity > 0 {
         let lost = if added < quantity {
-            " (no cabía más)"
+            tr(" (no cabía más)", " (no more room)")
         } else {
             ""
         };

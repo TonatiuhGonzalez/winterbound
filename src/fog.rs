@@ -26,6 +26,30 @@ impl Explored {
             .is_some_and(|i| self.0.get(i).copied().unwrap_or(false))
     }
 
+    /// Longitudes de tramos alternos, empezando por no explorado.
+    pub fn runs(&self) -> Vec<u32> {
+        let mut runs = Vec::new();
+        let (mut value, mut length) = (false, 0);
+        for &tile in &self.0 {
+            if tile != value {
+                runs.push(length);
+                (value, length) = (tile, 0);
+            }
+            length += 1;
+        }
+        runs.push(length);
+        runs
+    }
+
+    pub fn from_runs(runs: &[u32]) -> Self {
+        let tiles = runs
+            .iter()
+            .enumerate()
+            .flat_map(|(i, &length)| std::iter::repeat_n(i % 2 == 1, length as usize))
+            .collect();
+        Self(tiles)
+    }
+
     /// Revela un círculo alrededor de `center`.
     fn reveal(&mut self, grid: &Grid, center: GridPos, r: i32) {
         self.0.resize((grid.width * grid.height) as usize, false);
@@ -71,6 +95,15 @@ pub fn reveal_around_player(
 mod tests {
     use super::*;
     use crate::grid::Tile;
+
+    #[test]
+    fn explored_tiles_survive_being_saved() {
+        let grid = Grid::filled(30, 30, Tile::PLAIN);
+        let mut explored = Explored::default();
+        explored.reveal(&grid, GridPos { x: 0, y: 0 }, DAY_RADIUS);
+        let restored = Explored::from_runs(&explored.runs());
+        assert_eq!(restored.0, explored.0);
+    }
 
     #[test]
     fn night_shortens_the_view() {

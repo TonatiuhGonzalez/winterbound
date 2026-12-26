@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use crate::art::Art;
 use crate::camera::pixel_scale;
 use crate::clock::GameClock;
 use crate::crafting::Fires;
@@ -15,6 +16,31 @@ use crate::worldgen::PlayerStart;
 /// Casilla de pantalla: su desplazamiento respecto al jugador.
 #[derive(Component)]
 struct TileView(IVec2);
+
+/// Imagen de lo que ocupa una casilla, sobre el terreno.
+#[derive(Component)]
+struct ObstacleView;
+
+fn obstacle_name(obstacle: Obstacle) -> &'static str {
+    match obstacle {
+        Obstacle::Tree => "tree",
+        Obstacle::Rock => "rock",
+        Obstacle::Bush => "bush",
+        Obstacle::Campfire => "campfire",
+        Obstacle::Shelter => "shelter",
+        Obstacle::Person => "person",
+        Obstacle::EnemyHut => "enemy_hut",
+        Obstacle::EnemyStore => "enemy_store",
+    }
+}
+
+fn biome_name(biome: Biome) -> &'static str {
+    match biome {
+        Biome::SnowPlain => "snow_plain",
+        Biome::SnowForest => "snow_forest",
+        Biome::FrozenWater => "frozen_water",
+    }
+}
 
 pub struct RenderPlugin;
 
@@ -58,13 +84,21 @@ fn lit(color: Color, brightness: f32) -> Color {
     )
 }
 
-fn spawn_player(mut commands: Commands, start: Res<PlayerStart>) {
+fn spawn_player(mut commands: Commands, start: Res<PlayerStart>, art: Res<Art>) {
     let PlayerStart(start) = *start;
+    let sprite = match art.get("player") {
+        Some(image) => Sprite {
+            image,
+            custom_size: Some(Vec2::splat(TILE_SIZE)),
+            ..default()
+        },
+        None => Sprite::from_color(Color::srgb(0.85, 0.30, 0.20), Vec2::splat(TILE_SIZE - 4.0)),
+    };
     commands.spawn((
         Player,
         Facing(Direction::Down),
         start,
-        Sprite::from_color(Color::srgb(0.85, 0.30, 0.20), Vec2::splat(TILE_SIZE - 4.0)),
+        sprite,
         Transform::from_translation(world_position(start).extend(1.0)),
         children![(
             FacingMark,
@@ -168,7 +202,8 @@ fn half_extent(physical_size: UVec2) -> IVec2 {
         + IVec2::splat(2)
 }
 
-#[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
+// Los parámetros y consultas de un sistema de Bevy son así de largos.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn draw_visible_tiles(
     mut commands: Commands,
     mut current: Local<IVec2>,
@@ -177,6 +212,7 @@ fn draw_visible_tiles(
     explored: Res<Explored>,
     clock: Res<GameClock>,
     fires: Res<Fires>,
+    art: Res<Art>,
     players: Query<&GridPos, With<Player>>,
     mut views: Query<(
         Entity,
@@ -184,7 +220,9 @@ fn draw_visible_tiles(
         &mut Sprite,
         &mut Transform,
         &mut Visibility,
+        &Children,
     )>,
+    mut obstacles: Query<(&mut Sprite, &mut Visibility), (With<ObstacleView>, Without<TileView>)>,
 ) {
     let (Ok(window), Ok(player)) = (windows.single(), players.single()) else {
         return;
@@ -204,17 +242,22 @@ fn draw_visible_tiles(
             for x in -half.x..=half.x {
                 commands.spawn((
                     TileView(IVec2::new(x, y)),
-                    // 1 px de separación para que se distingan las casillas.
                     Sprite::from_color(Color::NONE, Vec2::splat(TILE_SIZE - 1.0)),
                     Transform::default(),
                     Visibility::Hidden,
+                    children![(
+                        ObstacleView,
+                        Sprite::default(),
+                        Transform::from_xyz(0.0, 0.0, 0.1),
+                        Visibility::Hidden,
+                    )],
                 ));
             }
         }
         return;
     }
 
-    for (_, view, mut sprite, mut transform, mut visibility) in &mut views {
+    for (_, view, mut sprite, mut transform, mut visibility, children) in &mut views {
         let pos = GridPos {
             x: player.x + view.0.x,
             y: player.y + view.0.y,
@@ -232,9 +275,40 @@ fn draw_visible_tiles(
             } else {
                 clock.brightness()
             };
-            let color = lit(tile_color(tile), brightness);
-            if sprite.color != color {
+            let picture = tile.obstacle.and_then(|o| art.get(obstacle_name(o)));
+            let ground = art.get(biome_name(tile.biome));
+            // Con imagen del obstáculo, debajo se ve solo el terreno.
+            let flat = tile_color(Tile {
+                obstacle: tile.obstacle.filter(|_| picture.is_none()),
+                ..tile
+            });
+            let covers = tile.obstacle.is_some() && picture.is_none();
+            let (image, color, size) = match ground.filter(|_| !covers) {
+                Some(image) => (image, Color::WHITE, TILE_SIZE),
+                // 1 px de separación para que se distingan las casillas.
+                None => (Handle::default(), flat, TILE_SIZE - 1.0),
+            };
+            let color = lit(color, brightness);
+            if sprite.color != color || sprite.image != image {
                 sprite.color = color;
+                sprite.image = image;
+                sprite.custom_size = Some(Vec2::splat(size));
+            }
+            for &child in children {
+                let Ok((mut over, mut shown)) = obstacles.get_mut(child) else {
+                    continue;
+                };
+                let Some(picture) = picture.clone() else {
+                    shown.set_if_neq(Visibility::Hidden);
+                    continue;
+                };
+                shown.set_if_neq(Visibility::Inherited);
+                let color = lit(Color::WHITE, brightness);
+                if over.color != color || over.image != picture {
+                    over.color = color;
+                    over.image = picture;
+                    over.custom_size = Some(Vec2::splat(TILE_SIZE));
+                }
             }
             let translation = world_position(pos).extend(0.0);
             if transform.translation != translation {

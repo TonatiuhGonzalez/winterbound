@@ -15,9 +15,8 @@ BLOQUEADA, PAUSADA, COMPLETADA.
 ============================================================ RESUMEN
 GENERAL ============================================================
 
-Fase actual: Fase 8 (implementada, por probar). Fases 0, 1, 3, 4, 5, 6 y 7
-COMPLETADAS; Fase 2 PAUSADA. Fase 9 sin código todavía. Última
-actualización: 2026-12-24. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
+Fase actual: Fase 9 (EN CURSO). Fases 0, 1, 3, 4, 5, 6, 7 y 8
+COMPLETADAS; Fase 2 PAUSADA. Última actualización: 2026-12-25. Repositorio remoto: https://github.com/TonatiuhGonzalez/winterbound
 (público). Rama principal de desarrollo: main.
 
 ============================================================ FASE 0 —
@@ -205,8 +204,8 @@ de daño, alcance y defensa. Notas:
 SUPERVIVIENTES, NPC Y ASENTAMIENTOS
 ============================================================
 
-Estado: EN CURSO
-Fecha de inicio: 2026-12-20 Fecha de cierre: Responsable: Commits / PR:
+Estado: COMPLETADA
+Fecha de inicio: 2026-12-20 Fecha de cierre: 2026-12-25 Responsable: Commits / PR:
 Resultado: Reclutamiento confirmado como condicional (no automático).
 Catálogo inicial de tareas asignables confirmado (recolección,
 vigilancia/defensa, caza). Confirmado que los NPC consumen comida y
@@ -482,6 +481,28 @@ propio. Resultado / evidencia: en macOS, `cargo test` (45 pruebas) y
 Chrome con una copia preparada; asaltos, saqueo y trabajo solo en pruebas.
 Pendientes: que el usuario lo pruebe; nada se guarda entre sesiones (Fase
 9); probar en Windows.
+
+Fecha: 2026-12-25 Fase: Fase 8 Cambio de estado: EN CURSO -> COMPLETADA
+Resumen: El usuario pidió cerrarla y continuar. Resultado / evidencia:
+commit f524d33 en main; `cargo test` (45 pruebas) y `cargo clippy`
+correctos en macOS. Pendientes: trabajo de residentes, asaltos y saqueo no
+comprobados en el navegador; probar en Windows.
+
+Fecha: 2026-12-25 Fase: Fase 9 Cambio de estado: sigue EN CURSO (ya con
+código) Resumen: Menú principal con 3 ranuras, guardado automático,
+validación y versión de la partida, español/inglés, cuatro sonidos y carga
+de imágenes desde assets/sprites. Decisiones registradas en
+01_WINTERBOUND_MASTER_SPEC.txt secciones 3 y 11. Interpretaciones a revisar:
+Esc guarda y vuelve al menú; B borra una ranura (sin segunda confirmación) y
+L cambia el idioma; la ranura de una partida terminada se borra para
+reutilizarla; se guarda como texto JSON en localStorage (semilla más
+cambios); una partida de otra versión aparece como "dañada"; el build nativo
+(cargo run) no conserva partidas al cerrar. Resultado / evidencia: en macOS,
+`cargo test` (49 pruebas) y `cargo clippy` correctos; en Chrome se
+comprobaron menú, continuar tras recargar, idioma, muerte, imágenes de
+jugador, suelo y roca, y que no se guarda estando quieto. Pendientes: arte
+final (lo aporta el usuario); escuchar los sonidos; pruebas de rendimiento;
+que el usuario lo pruebe; probar en Windows.
 
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

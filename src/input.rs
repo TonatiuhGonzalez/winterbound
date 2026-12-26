@@ -33,11 +33,15 @@ pub enum MenuAction {
     Craft,
     /// Abrir o cerrar el panel de la choza.
     Camp,
+    /// Borrar una partida (en el menú).
+    Delete,
+    /// Cambiar de idioma (en el menú).
+    Language,
     Cancel,
     Number(u32),
 }
 
-/// Empezar otra partida tras morir.
+/// Volver al menú tras morir.
 #[derive(Message, Clone, Copy, Debug)]
 pub struct RestartAction;
 
@@ -115,6 +119,12 @@ fn read_survival_keys(
     }
     if keys.just_pressed(KeyCode::KeyZ) {
         menus.write(MenuAction::Sleep);
+    }
+    if keys.just_pressed(KeyCode::KeyB) {
+        menus.write(MenuAction::Delete);
+    }
+    if keys.just_pressed(KeyCode::KeyL) {
+        menus.write(MenuAction::Language);
     }
     if keys.just_pressed(KeyCode::KeyG) {
         menus.write(MenuAction::Camp);

@@ -1,4 +1,5 @@
 mod animals;
+mod art;
 mod camera;
 mod camp;
 mod clock;
@@ -7,11 +8,15 @@ mod fog;
 mod gathering;
 mod grid;
 mod hud;
+mod i18n;
 mod input;
 mod inventory;
 mod movement;
 mod render;
-mod restart;
+mod save;
+mod session;
+mod sound;
+mod storage;
 mod survival;
 mod worldgen;
 
@@ -43,7 +48,9 @@ fn main() {
         // Las tuplas de plugins admiten un máximo de 15.
         .add_plugins((
             survival::SurvivalPlugin,
-            restart::RestartPlugin,
+            art::ArtPlugin,
+            sound::SoundPlugin,
+            session::SessionPlugin,
             crafting::CraftingPlugin,
             animals::AnimalsPlugin,
             animals::AnimalViewPlugin,

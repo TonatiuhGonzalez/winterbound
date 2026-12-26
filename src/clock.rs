@@ -2,6 +2,8 @@
 
 use bevy::prelude::*;
 
+use crate::i18n::tr;
+
 use crate::movement::MovementSystems;
 
 const MINUTES_PER_DAY: u32 = 24 * 60;
@@ -16,7 +18,7 @@ const NIGHT_BRIGHTNESS: f32 = 0.25;
 pub struct TimeSpent(pub u32);
 
 /// Minutos desde las 00:00 del día 1.
-#[derive(Resource, Clone, Copy, Debug)]
+#[derive(Resource, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct GameClock {
     minutes: u32,
 }
@@ -64,7 +66,13 @@ impl GameClock {
 
     pub fn label(self) -> String {
         let time = self.minute_of_day();
-        format!("Día {} - {:02}:{:02}", self.day(), time / 60, time % 60)
+        format!(
+            "{} {} - {:02}:{:02}",
+            tr("Día", "Day"),
+            self.day(),
+            time / 60,
+            time % 60
+        )
     }
 }
 

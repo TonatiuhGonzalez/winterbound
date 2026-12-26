@@ -6,7 +6,9 @@ use crate::camp::Camp;
 use crate::clock::{ClockSystems, GameClock};
 use crate::crafting::Recipe;
 use crate::gathering::Feedback;
+use crate::i18n::tr;
 use crate::inventory::{Inventory, InventoryOpen, Item};
+use crate::session::Session;
 use crate::survival::{Mode, Needs, SurvivalSystems};
 
 /// Fira Mono completa (licencia en `assets/fonts/OFL.txt`): la fuente por
@@ -17,9 +19,17 @@ const FONT: &[u8] = include_bytes!("../assets/fonts/FiraMono-Regular.ttf");
 const FEEDBACK_SECONDS: f32 = 2.0;
 
 /// Ayuda fija de teclas al pie de la pantalla.
-const CONTROLS: &str =
-    "Flechas: moverse   E: recolectar/golpear/hablar   R: disparar   F: fabricar   Z: dormir   I: inventario   G: choza\n\
-     C: comer baya, V: carne (inventario)   1-9: elegir   Esc: cancelar   Enter: nueva partida al morir";
+fn controls() -> &'static str {
+    tr(
+        "Flechas: moverse   E: recolectar/golpear/hablar   R: disparar   F: fabricar   Z: dormir   I: inventario   G: choza\n\
+         C: comer baya, V: carne (inventario)   1-9: elegir   Esc: cancelar o menú   Enter: menú al morir",
+        "Arrows: move   E: gather/hit/talk   R: shoot   F: craft   Z: sleep   I: inventory   G: shelter\n\
+         C: eat berry, V: meat (inventory)   1-9: choose   Esc: cancel or menu   Enter: menu when dead",
+    )
+}
+
+#[derive(Component)]
+struct HelpText;
 
 #[derive(Component)]
 struct ClockText;
@@ -52,6 +62,7 @@ impl Plugin for HudPlugin {
                 update_inventory.after(SurvivalSystems),
                 update_needs.after(SurvivalSystems),
                 update_overlay.after(SurvivalSystems),
+                update_help,
             ),
         );
     }
@@ -105,7 +116,8 @@ fn spawn_hud(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
         corner(Val::Auto, px(60)),
     ));
     commands.spawn((
-        Text::new(CONTROLS),
+        HelpText,
+        Text::default(),
         text_font(16.0),
         Node {
             padding: UiRect::axes(px(8), px(4)),
@@ -165,7 +177,14 @@ fn update_inventory(
         } else {
             Visibility::Hidden
         });
-        let summary = format!("{}\n\nC: comer baya   V: comer carne", inventory.summary());
+        let summary = format!(
+            "{}\n\n{}",
+            inventory.summary(),
+            tr(
+                "C: comer baya   V: comer carne",
+                "C: eat berry   V: eat meat"
+            )
+        );
         if text.0 != summary {
             text.0 = summary;
         }
@@ -174,10 +193,14 @@ fn update_inventory(
 
 fn update_needs(needs: Res<Needs>, mut texts: Query<&mut Text, With<NeedsText>>) {
     let label = format!(
-        "Salud {}  Temp. {}  Hambre {}  Energía {}",
+        "{} {}  {} {}  {} {}  {} {}",
+        tr("Salud", "Health"),
         needs.health(),
+        tr("Temp.", "Temp."),
         needs.temperature(),
+        tr("Hambre", "Hunger"),
         needs.hunger(),
+        tr("Energía", "Energy"),
         needs.energy()
     );
     for mut text in &mut texts {
@@ -192,11 +215,13 @@ fn update_overlay(
     needs: Res<Needs>,
     inventory: Res<Inventory>,
     camp: Res<Camp>,
+    session: Res<Session>,
     mut overlays: Query<(&mut Visibility, &mut BackgroundColor), With<Overlay>>,
     mut texts: Query<&mut Text, With<OverlayText>>,
 ) {
     let (content, darkness) = match *mode {
         Mode::Playing => (String::new(), 0.0),
+        Mode::Menu => (session.menu(), 1.0),
         Mode::Camp(home) => (camp.panel(home), 0.85),
         Mode::Crafting => {
             let lines: Vec<String> = Recipe::ALL
@@ -204,11 +229,20 @@ fn update_overlay(
                 .enumerate()
                 .map(|(i, recipe)| format!("{}. {}", i + 1, recipe.menu_line()))
                 .collect();
-            let content = format!("Fabricar\n\n{}\n\nF o Esc: cerrar", lines.join("\n"));
+            let content = format!(
+                "{}\n\n{}\n\n{}",
+                tr("Fabricar", "Craft"),
+                lines.join("\n"),
+                tr("F o Esc: cerrar", "F or Esc: close")
+            );
             (content, 0.85)
         }
         Mode::ChoosingSleep => (
-            "¿Cuántas horas quieres dormir? (1-9)\nZ o Esc: cancelar".into(),
+            tr(
+                "¿Cuántas horas quieres dormir? (1-9)\nZ o Esc: cancelar",
+                "How many hours do you want to sleep? (1-9)\nZ or Esc: cancel",
+            )
+            .into(),
             0.8,
         ),
         Mode::Dead(cause) => {
@@ -218,12 +252,18 @@ fn update_overlay(
                 .map(|&item| format!("{} {}", item.name(), inventory.count(item)))
                 .collect();
             let content = format!(
-                "Has muerto\n\nCausa: {}\nSobreviviste: {} días, {} h {:02} min\nRecursos: {}\n\nEnter: nueva partida",
+                "{}\n\n{}: {}\n{}: {} {}, {} h {:02} min\n{}: {}\n\n{}",
+                tr("Has muerto", "You died"),
+                tr("Causa", "Cause"),
                 cause.name(),
+                tr("Sobreviviste", "You survived"),
                 lived / (24 * 60),
+                tr("días", "days"),
                 lived / 60 % 24,
                 lived % 60,
-                resources.join(", ")
+                tr("Recursos", "Resources"),
+                resources.join(", "),
+                tr("Enter: menú principal", "Enter: main menu")
             );
             (content, 0.95)
         }
@@ -239,6 +279,14 @@ fn update_overlay(
     for mut text in &mut texts {
         if text.0 != content {
             text.0 = content.clone();
+        }
+    }
+}
+
+fn update_help(mut texts: Query<&mut Text, With<HelpText>>) {
+    for mut text in &mut texts {
+        if text.0 != controls() {
+            text.0 = controls().into();
         }
     }
 }

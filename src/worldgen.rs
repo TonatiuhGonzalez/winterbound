@@ -34,24 +34,27 @@ impl Plugin for WorldPlugin {
     }
 }
 
+/// Hasta que se elige una partida solo hay un mapa vacío tras el menú.
 fn create_world(mut commands: Commands) {
-    let (grid, start, animals, camp) = new_world();
-    commands.insert_resource(animals);
-    commands.insert_resource(camp);
-    commands.insert_resource(PlayerStart(start));
-    commands.insert_resource(grid);
+    commands.insert_resource(PlayerStart(GridPos { x: 0, y: 0 }));
+    commands.insert_resource(Grid::filled(1, 1, Tile::PLAIN));
 }
 
-/// Mapa con una semilla nueva, su punto de partida y sus animales.
-pub fn new_world() -> (Grid, GridPos, Animals, Camp) {
-    let seed = web_time::SystemTime::now()
+/// Semilla para una partida nueva.
+pub fn new_seed() -> u64 {
+    web_time::SystemTime::now()
         .duration_since(web_time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos() as u64);
+        .map_or(0, |d| d.as_nanos() as u64)
+}
+
+/// Mapa de la semilla, su punto de partida y sus habitantes.
+pub fn world(seed: u64) -> (Grid, GridPos, Animals, Camp) {
     info!("Semilla del mundo: {seed}");
     let mut grid = generate(seed, MAP_SIZE, MAP_SIZE);
     let start = find_start(&grid);
     let mut animals = Animals::spawn(&grid, seed);
     let camp = Camp::populate(&mut grid, &mut animals, start, seed);
+    grid.mark_pristine();
     (grid, start, animals, camp)
 }
 

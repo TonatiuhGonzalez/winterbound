@@ -1,9 +1,13 @@
 //! Modelo lógico de la cuadrícula. No depende del renderizado.
 
+use std::collections::BTreeSet;
+
 use bevy::prelude::*;
 
 /// Coordenada de una casilla.
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(
+    Component, Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub struct GridPos {
     pub x: i32,
     pub y: i32,
@@ -25,7 +29,7 @@ impl GridPos {
 }
 
 /// Solo 4 direcciones, sin diagonales.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Direction {
     Up,
     Down,
@@ -41,7 +45,7 @@ pub enum Biome {
 }
 
 /// Algo que ocupa la casilla; todo bloquea el paso salvo la choza.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Obstacle {
     Tree,
     Rock,
@@ -77,6 +81,8 @@ pub struct Grid {
     pub width: i32,
     pub height: i32,
     tiles: Vec<Tile>,
+    /// Casillas modificadas desde que se generó el mapa.
+    changed: BTreeSet<usize>,
 }
 
 impl Grid {
@@ -85,6 +91,7 @@ impl Grid {
             width,
             height,
             tiles: vec![tile; (width * height) as usize],
+            changed: BTreeSet::new(),
         }
     }
 
@@ -101,7 +108,27 @@ impl Grid {
     pub fn set(&mut self, pos: GridPos, tile: Tile) {
         if let Some(i) = self.index(pos) {
             self.tiles[i] = tile;
+            self.changed.insert(i);
         }
+    }
+
+    /// Da el mapa actual por recién generado.
+    pub fn mark_pristine(&mut self) {
+        self.changed.clear();
+    }
+
+    /// Lo que ocupa cada casilla modificada.
+    pub fn changes(&self) -> Vec<(GridPos, Option<Obstacle>)> {
+        self.changed
+            .iter()
+            .map(|&i| {
+                let pos = GridPos {
+                    x: i as i32 % self.width,
+                    y: i as i32 / self.width,
+                };
+                (pos, self.tiles[i].obstacle)
+            })
+            .collect()
     }
 
     pub fn is_walkable(&self, pos: GridPos) -> bool {

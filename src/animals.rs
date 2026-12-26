@@ -1,7 +1,9 @@
 //! Fauna: comportamiento, caza y dibujo de los animales.
 
+use crate::i18n::tr;
 use bevy::prelude::*;
 
+use crate::art::Art;
 use crate::clock::{GameClock, TimeSpent};
 use crate::crafting::Fires;
 use crate::fog::{reveal_radius, Explored};
@@ -9,7 +11,8 @@ use crate::gathering::{Feedback, GatheringSystems};
 use crate::grid::{Biome, Direction, Grid, GridPos, Obstacle};
 use crate::input::{GatherAction, ShootAction};
 use crate::inventory::{Inventory, InventoryOpen, Item};
-use crate::movement::{world_position, Facing, MovementSystems, Player};
+use crate::movement::{world_position, Facing, MovementSystems, Player, TILE_SIZE};
+use crate::sound::Sfx;
 use crate::survival::{Mode, Needs, SurvivalSystems};
 use crate::worldgen::random;
 
@@ -40,7 +43,7 @@ const DIRECTIONS: [Direction; 4] = [
     Direction::Right,
 ];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Species {
     Hare,
     Reindeer,
@@ -69,15 +72,15 @@ impl Species {
 
     fn name(self) -> &'static str {
         match self {
-            Species::Hare => "liebre",
-            Species::Reindeer => "reno",
-            Species::Wolf => "lobo",
-            Species::Raider => "enemigo",
+            Species::Hare => tr("liebre", "hare"),
+            Species::Reindeer => tr("reno", "reindeer"),
+            Species::Wolf => tr("lobo", "wolf"),
+            Species::Raider => tr("enemigo", "enemy"),
         }
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 struct Animal {
     species: Species,
     pos: GridPos,
@@ -108,7 +111,7 @@ fn distance_squared(a: GridPos, b: GridPos) -> i32 {
     dx * dx + dy * dy
 }
 
-#[derive(Resource, Default)]
+#[derive(Resource, Default, serde::Serialize, serde::Deserialize, Clone)]
 pub struct Animals {
     all: Vec<Animal>,
     /// Estado del generador de los pasos al azar.
@@ -314,6 +317,7 @@ impl Plugin for AnimalsPlugin {
             .init_resource::<Mode>()
             .init_resource::<Needs>()
             .add_message::<TimeSpent>()
+            .add_message::<Sfx>()
             .add_message::<Feedback>()
             .add_systems(
                 Update,
@@ -349,6 +353,7 @@ fn attack(
     players: Query<(&GridPos, &Facing), With<Player>>,
     mut time_spent: MessageWriter<TimeSpent>,
     mut feedback: MessageWriter<Feedback>,
+    mut sounds: MessageWriter<Sfx>,
 ) {
     let melee = melee.read().count() > 0;
     let shot = shots.read().count() > 0;
@@ -360,9 +365,9 @@ fn attack(
     };
     let target = if shot {
         let problem = if !inventory.bow {
-            Some("No tienes arco")
+            Some(tr("No tienes arco", "You have no bow"))
         } else if inventory.count(Item::Arrow) == 0 {
-            Some("No tienes flechas")
+            Some(tr("No tienes flechas", "You have no arrows"))
         } else {
             None
         };
@@ -371,7 +376,7 @@ fn attack(
             return;
         }
         let Some(target) = animals.in_line(&grid, pos, facing.0) else {
-            feedback.write(Feedback("No hay blanco".into()));
+            feedback.write(Feedback(tr("No hay blanco", "Nothing to shoot at").into()));
             return;
         };
         inventory.take(Item::Arrow, 1);
@@ -383,6 +388,7 @@ fn attack(
         return;
     };
     time_spent.write(TimeSpent(needs.act(ATTACK_MINUTES, ATTACK_ENERGY)));
+    sounds.write(Sfx::Hit);
     let message = if dead {
         let mut got = Vec::new();
         let mut lost = "";
@@ -390,16 +396,21 @@ fn attack(
             let added = inventory.add(item, quantity);
             got.push(format!("+{added} {}", item.name()));
             if added < quantity {
-                lost = " (no cabía todo)";
+                lost = tr(" (no cabía todo)", " (not all fit)");
             }
         }
         if got.is_empty() {
-            format!("Eliminaste: {}", species.name())
+            format!("{}: {}", tr("Eliminaste", "Defeated"), species.name())
         } else {
-            format!("Cazaste: {}. {}{lost}", species.name(), got.join(", "))
+            format!(
+                "{}: {}. {}{lost}",
+                tr("Cazaste", "Hunted"),
+                species.name(),
+                got.join(", ")
+            )
         }
     } else {
-        format!("Golpeaste: {}", species.name())
+        format!("{}: {}", tr("Golpeaste", "You hit"), species.name())
     };
     feedback.write(Feedback(message));
 }
@@ -421,12 +432,14 @@ fn spawn_views(mut commands: Commands) {
     }
 }
 
+#[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
 fn draw(
     animals: Res<Animals>,
     clock: Res<GameClock>,
     fires: Res<Fires>,
     grid: Res<Grid>,
     explored: Res<Explored>,
+    art: Res<Art>,
     players: Query<&GridPos, With<Player>>,
     mut views: Query<(&mut Sprite, &mut Transform, &mut Visibility), With<AnimalView>>,
 ) {
@@ -455,8 +468,24 @@ fn draw(
         } else {
             clock.brightness()
         };
-        sprite.color = Color::srgb(r * light, g * light, b * light);
-        sprite.custom_size = Some(Vec2::splat(size));
+        let name = match animal.species {
+            Species::Hare => "hare",
+            Species::Reindeer => "reindeer",
+            Species::Wolf => "wolf",
+            Species::Raider => "enemy",
+        };
+        match art.get(name) {
+            Some(image) => {
+                sprite.image = image;
+                sprite.color = Color::srgb(light, light, light);
+                sprite.custom_size = Some(Vec2::splat(TILE_SIZE));
+            }
+            None => {
+                sprite.image = Handle::default();
+                sprite.color = Color::srgb(r * light, g * light, b * light);
+                sprite.custom_size = Some(Vec2::splat(size));
+            }
+        }
         transform.translation = world_position(animal.pos).extend(0.5);
         visibility.set_if_neq(Visibility::Inherited);
     }

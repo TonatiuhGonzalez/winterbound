@@ -1,5 +1,6 @@
 //! Supervivientes, campamento, aldeas enemigas y asaltos.
 
+use crate::i18n::tr;
 use bevy::prelude::*;
 
 use crate::animals::{Animals, AnimalsSystems};
@@ -9,6 +10,7 @@ use crate::grid::{Biome, Direction, Grid, GridPos, Obstacle, Tile};
 use crate::input::{GatherAction, MenuAction};
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::{Facing, MovementSystems, Player};
+use crate::sound::Sfx;
 use crate::survival::{Exposure, Mode, Needs, SurvivalSystems};
 use crate::worldgen::random;
 
@@ -34,7 +36,7 @@ const RAIDERS: usize = 3;
 /// Si el jugador está a esta distancia de la choza, está presente.
 const PRESENT: i32 = 10;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Task {
     Rest,
     Gather,
@@ -54,14 +56,15 @@ impl Task {
 
     fn name(self) -> &'static str {
         match self {
-            Task::Rest => "descansar",
-            Task::Gather => "recolectar",
-            Task::Hunt => "cazar",
-            Task::Guard => "vigilar",
+            Task::Rest => tr("descansar", "rest"),
+            Task::Gather => tr("recolectar", "gather"),
+            Task::Hunt => tr("cazar", "hunt"),
+            Task::Guard => tr("vigilar", "guard"),
         }
     }
 }
 
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct Resident {
     home: GridPos,
     task: Task,
@@ -69,12 +72,13 @@ struct Resident {
     worked: u32,
 }
 
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct Village {
     store: GridPos,
     loot: Vec<(Item, u32)>,
 }
 
-#[derive(Resource, Default)]
+#[derive(Resource, Default, serde::Serialize, serde::Deserialize, Clone)]
 pub struct Camp {
     shelters: Vec<GridPos>,
     residents: Vec<Resident>,
@@ -82,7 +86,11 @@ pub struct Camp {
     store: [u32; Item::ALL.len()],
     villages: Vec<Village>,
     /// Sucesos pendientes de avisar.
+    #[serde(skip)]
     news: Vec<String>,
+    /// Hay un asalto del que avisar con sonido.
+    #[serde(skip)]
+    alarm: bool,
     rng: u64,
 }
 
@@ -247,7 +255,8 @@ impl Camp {
         let before = self.residents.len();
         self.residents.retain(|r| !r.needs.is_dead());
         if self.residents.len() < before {
-            self.news.push("Murió un superviviente".into());
+            self.news
+                .push(tr("Murió un superviviente", "A survivor died").into());
         }
 
         if time == WORK_START {
@@ -265,7 +274,13 @@ impl Camp {
         let guards = self.guarded().len();
         let left = RAIDERS.saturating_sub(guards);
         if left == 0 {
-            self.news.push("Tus vigilantes rechazaron un asalto".into());
+            self.news.push(
+                tr(
+                    "Tus vigilantes rechazaron un asalto",
+                    "Your guards repelled a raid",
+                )
+                .into(),
+            );
             return;
         }
         let target = self
@@ -293,29 +308,37 @@ impl Camp {
                     spawned += 1;
                 }
             }
-            self.news.push("¡Asaltan tu choza!".into());
+            self.news
+                .push(tr("¡Asaltan tu choza!", "Your shelter is under attack!").into());
+            self.alarm = true;
         } else {
             for count in &mut self.store {
                 *count -= *count / 2;
             }
-            self.news.push("Asaltaron tu almacén".into());
+            self.news
+                .push(tr("Asaltaron tu almacén", "Your store was raided").into());
+            self.alarm = true;
         }
     }
 
     /// Texto del panel de la choza situada en `home`.
     pub fn panel(&self, home: GridPos) -> String {
-        let mut lines = vec!["Choza".to_string(), String::new()];
+        let mut lines = vec![tr("Choza", "Shelter").to_string(), String::new()];
         let mut residents = self.residents.iter().filter(|r| r.home == home);
         for slot in 1..=BEDS {
             lines.push(match residents.next() {
                 Some(r) => format!(
-                    "{slot}. Superviviente: {} (salud {}, hambre {}, temp. {})",
+                    "{slot}. {}: {} ({} {}, {} {}, {} {})",
+                    tr("Superviviente", "Survivor"),
                     r.task.name(),
+                    tr("salud", "health"),
                     r.needs.health(),
+                    tr("hambre", "hunger"),
                     r.needs.hunger(),
+                    tr("temp.", "temp."),
                     r.needs.temperature()
                 ),
-                None => format!("{slot}. (cama libre)"),
+                None => format!("{slot}. {}", tr("(cama libre)", "(free bed)")),
             });
         }
         let stored: Vec<String> = Item::ALL
@@ -325,14 +348,32 @@ impl Camp {
             .collect();
         lines.push(String::new());
         lines.push(if stored.is_empty() {
-            "Almacén: vacío".into()
+            tr("Almacén: vacío", "Store: empty").into()
         } else {
-            format!("Almacén: {}", stored.join(", "))
+            format!("{}: {}", tr("Almacén", "Store"), stored.join(", "))
         });
-        lines.push("3. Guardar comida    4. Guardar materiales".into());
-        lines.push("5. Tomar comida      6. Tomar materiales".into());
+        lines.push(
+            tr(
+                "3. Guardar comida    4. Guardar materiales",
+                "3. Store food       4. Store materials",
+            )
+            .into(),
+        );
+        lines.push(
+            tr(
+                "5. Tomar comida      6. Tomar materiales",
+                "5. Take food        6. Take materials",
+            )
+            .into(),
+        );
         lines.push(String::new());
-        lines.push("1-2: cambiar tarea   Esc: cerrar".into());
+        lines.push(
+            tr(
+                "1-2: cambiar tarea   Esc: cerrar",
+                "1-2: change task   Esc: close",
+            )
+            .into(),
+        );
         lines.join("\n")
     }
 
@@ -371,11 +412,17 @@ impl Camp {
 
     /// Alojar a la persona perdida, si hay cama y comida.
     fn recruit(&mut self, inventory: &mut Inventory) -> Result<(), &'static str> {
-        let home = self.free_shelter().ok_or("Necesitas una choza con sitio")?;
+        let home = self.free_shelter().ok_or(tr(
+            "Necesitas una choza con sitio",
+            "You need a shelter with a free bed",
+        ))?;
         let (food, quantity) = [(Item::Meat, 2), (Item::Berries, 6)]
             .into_iter()
             .find(|&(item, quantity)| inventory.count(item) >= quantity)
-            .ok_or("Pide comida: 2 de carne o 6 bayas")?;
+            .ok_or(tr(
+                "Pide comida: 2 de carne o 6 bayas",
+                "They ask for food: 2 meat or 6 berries",
+            ))?;
         inventory.take(food, quantity);
         self.residents.push(Resident {
             home,
@@ -389,7 +436,7 @@ impl Camp {
     /// Saquea el almacén enemigo; lo que no quepa se queda. `true` si se vacía.
     fn loot(&mut self, store: GridPos, inventory: &mut Inventory) -> (String, bool) {
         let Some(village) = self.villages.iter_mut().find(|v| v.store == store) else {
-            return ("Almacén vacío".into(), true);
+            return (tr("Almacén vacío", "The store is empty").into(), true);
         };
         let mut got = Vec::new();
         for (item, left) in &mut village.loot {
@@ -401,7 +448,7 @@ impl Camp {
         }
         let empty = village.loot.iter().all(|&(_, left)| left == 0);
         let message = if got.is_empty() {
-            "Inventario lleno".into()
+            tr("Inventario lleno", "Inventory full").into()
         } else {
             got.join(", ")
         };
@@ -416,6 +463,7 @@ impl Plugin for CampPlugin {
         app.init_resource::<Camp>()
             .init_resource::<Mode>()
             .add_message::<Feedback>()
+            .add_message::<Sfx>()
             .add_systems(
                 Update,
                 (
@@ -475,7 +523,13 @@ fn interact(
         match home {
             Some(home) => *mode = Mode::Camp(home),
             None => {
-                feedback.write(Feedback("No hay ninguna choza al lado".into()));
+                feedback.write(Feedback(
+                    tr(
+                        "No hay ninguna choza al lado",
+                        "There is no shelter next to you",
+                    )
+                    .into(),
+                ));
             }
         }
         return;
@@ -492,7 +546,9 @@ fn interact(
         Some(Obstacle::Person) => match camp.recruit(&mut inventory) {
             Ok(()) => {
                 put(&mut grid, target, None);
-                feedback.write(Feedback("Un superviviente se une a ti".into()));
+                feedback.write(Feedback(
+                    tr("Un superviviente se une a ti", "A survivor joins you").into(),
+                ));
             }
             Err(problem) => {
                 feedback.write(Feedback(problem.into()));
@@ -500,7 +556,9 @@ fn interact(
         },
         Some(Obstacle::EnemyStore) => {
             if animals.defends(target) {
-                feedback.write(Feedback("Elimina antes a los enemigos".into()));
+                feedback.write(Feedback(
+                    tr("Elimina antes a los enemigos", "Defeat the enemies first").into(),
+                ));
                 return;
             }
             let (message, empty) = camp.loot(target, &mut inventory);
@@ -513,10 +571,19 @@ fn interact(
     }
 }
 
-fn tell_news(mut camp: ResMut<Camp>, mut feedback: MessageWriter<Feedback>) {
-    if !camp.news.is_empty() {
-        feedback.write(Feedback(camp.news.join(". ")));
-        camp.news.clear();
+fn tell_news(
+    mut camp: ResMut<Camp>,
+    mut feedback: MessageWriter<Feedback>,
+    mut sounds: MessageWriter<Sfx>,
+) {
+    // Sin novedades no se toca: el guardado vigila los cambios.
+    if camp.news.is_empty() {
+        return;
+    }
+    feedback.write(Feedback(camp.news.join(". ")));
+    camp.news.clear();
+    if std::mem::take(&mut camp.alarm) {
+        sounds.write(Sfx::Raid);
     }
 }
 

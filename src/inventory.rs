@@ -1,5 +1,6 @@
 //! Inventario con límite de peso y recursos apilables.
 
+use crate::i18n::tr;
 use bevy::prelude::*;
 
 use crate::input::ToggleInventory;
@@ -9,7 +10,7 @@ use crate::survival::Mode;
 const CAPACITY: u32 = 100;
 const MAX_STACK: u32 = 99;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Item {
     Wood,
     Stone,
@@ -43,18 +44,18 @@ impl Item {
 
     pub fn name(self) -> &'static str {
         match self {
-            Item::Wood => "madera",
-            Item::Stone => "piedra",
-            Item::Berries => "bayas",
-            Item::Coal => "carbón",
-            Item::Meat => "carne",
-            Item::Hide => "piel",
-            Item::Arrow => "flechas",
+            Item::Wood => tr("madera", "wood"),
+            Item::Stone => tr("piedra", "stone"),
+            Item::Berries => tr("bayas", "berries"),
+            Item::Coal => tr("carbón", "coal"),
+            Item::Meat => tr("carne", "meat"),
+            Item::Hide => tr("piel", "hide"),
+            Item::Arrow => tr("flechas", "arrows"),
         }
     }
 }
 
-#[derive(Resource, Default)]
+#[derive(Resource, Default, serde::Serialize, serde::Deserialize, Clone)]
 pub struct Inventory {
     counts: [u32; 7],
     /// Las herramientas no pesan ni se rompen.
@@ -100,7 +101,7 @@ impl Inventory {
 
     /// Texto del panel: una línea por pila y el peso total.
     pub fn summary(&self) -> String {
-        let mut lines = vec!["Inventario".to_string(), String::new()];
+        let mut lines = vec![tr("Inventario", "Inventory").to_string(), String::new()];
         for item in Item::ALL {
             let mut left = self.count(item);
             while left > 0 {
@@ -110,23 +111,24 @@ impl Inventory {
             }
         }
         if self.axe {
-            lines.push("hacha".to_string());
+            lines.push(tr("hacha", "axe").to_string());
         }
         if self.pickaxe {
-            lines.push("pico".to_string());
+            lines.push(tr("pico", "pickaxe").to_string());
         }
         if self.bow {
-            lines.push("arco".to_string());
+            lines.push(tr("arco", "bow").to_string());
         }
         if self.coat {
-            lines.push("abrigo (puesto)".to_string());
+            lines.push(tr("abrigo (puesto)", "coat (worn)").to_string());
         }
         if lines.len() == 2 {
-            lines.push("(vacío)".to_string());
+            lines.push(tr("(vacío)", "(empty)").to_string());
         }
         lines.push(String::new());
         lines.push(format!(
-            "Peso {} / {}",
+            "{} {} / {}",
+            tr("Peso", "Weight"),
             self.half_weight() as f32 / 2.0,
             CAPACITY / 2
         ));

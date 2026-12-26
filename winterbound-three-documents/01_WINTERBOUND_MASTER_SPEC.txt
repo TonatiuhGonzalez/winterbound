@@ -119,13 +119,12 @@ desarrollo: macOS y Windows. CONFIRMADO. - Toolchain de Rust en
 Windows: MSVC. CONFIRMADO. - Versión de Rust: canal stable sin
 fijar (actualizado vía rustup). CONFIRMADO.
 
-Audio: - No se incluye audio (música ni efectos de sonido) en el
-alcance actual del proyecto. CONFIRMADO. Puede reconsiderarse más
-adelante si el usuario lo aprueba explícitamente.
+Audio: - Efectos de sonido cortos y originales, generados por el propio
+juego: golpe, comer, morir y asalto. CONFIRMADO (Fase 9; sustituye a
+"sin audio"). - Música: no se incluye.
 
 Idiomas: - El juego se desarrolla con soporte para español e inglés.
-CONFIRMADO. - El enfoque de localización (archivos de texto,
-selección de idioma, etc.): POR DEFINIR. - Accesibilidad y otras
+CONFIRMADO. - Selector de idioma en el menú principal. CONFIRMADO (Fase 9). - Accesibilidad y otras
 opciones (controles remapeables, tamaño de texto, etc.): POR DEFINIR.
 
 ============================================================ 4. MUNDO Y
@@ -499,6 +498,16 @@ PARTIDA Y GUARDADO
     estadísticas mostrar): POR DEFINIR.
 -   Formato de guardado y política de copias de seguridad: POR DEFINIR.
 
+Decisiones de Fase 9 (CONFIRMADAS):
+- Guardado automático continuo en el navegador; no se puede volver atrás.
+- 3 ranuras de partida.
+- El arte lo aporta el usuario; mientras falte una imagen se dibuja el
+  color plano.
+- Sonidos cortos originales generados por el propio juego: golpe, comer,
+  morir y asalto.
+- Idiomas: español e inglés, con selector en el menú principal.
+- Sin tutorial.
+
 ============================================================ 12.
 CARACTERÍSTICAS NO CONFIRMADAS / DECISIONES PENDIENTES
 ============================================================
@@ -526,9 +535,8 @@ y distribución; valores exactos de daño/alcance/defensa. 17. Condición
 exacta de reclutamiento de supervivientes; habilidades/productividad/
 límites de tareas de NPC; tasas de consumo de NPC; tamaño/
 comportamiento/generación de asentamientos enemigos. 18. Contenido
-exacto de la pantalla de resumen de Game Over; formato de guardado y
-política de copias de seguridad. 19. Enfoque de localización (ES/EN) y
-accesibilidad/otras opciones. 20. Distribución/publicación específica
+exacto de la pantalla de resumen de Game Over; política de copias de
+seguridad de las partidas. 19. Accesibilidad/otras opciones. 20. Distribución/publicación específica
 del juego (tiendas, requisitos de Android, etc. — las plataformas en
 sí ya están definidas en la sección 3).
 
