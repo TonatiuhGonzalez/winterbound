@@ -11,7 +11,7 @@ use crate::input::{GatherAction, MenuAction};
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::{Facing, MovementSystems, Player};
 use crate::sound::Sfx;
-use crate::survival::{Exposure, Mode, Needs, SurvivalSystems};
+use crate::survival::{degrees, Exposure, Mode, Needs, SurvivalSystems, STEP_MINUTES};
 use crate::worldgen::random;
 
 const LOST_PEOPLE: usize = 200;
@@ -210,7 +210,7 @@ impl Camp {
         self.rng
     }
 
-    /// Un turno de 10 minutos: trabajo, necesidades y posibles asaltos.
+    /// Un turno de 5 minutos: trabajo, necesidades y posibles asaltos.
     pub fn turn(
         &mut self,
         minute: u32,
@@ -242,7 +242,7 @@ impl Camp {
                 self.store[berries] -= 1;
             }
             if working && matches!(resident.task, Task::Gather | Task::Hunt) {
-                resident.worked += 10;
+                resident.worked += STEP_MINUTES;
                 if resident.worked >= BATCH {
                     resident.worked = 0;
                     match resident.task {
@@ -336,7 +336,7 @@ impl Camp {
                     tr("hambre", "hunger"),
                     r.needs.hunger(),
                     tr("temp.", "temp."),
-                    r.needs.temperature()
+                    degrees(r.needs.temperature())
                 ),
                 None => format!("{slot}. {}", tr("(cama libre)", "(free bed)")),
             });
@@ -609,7 +609,7 @@ mod tests {
     fn run(camp: &mut Camp, from: u32, minutes: u32) {
         let grid = Grid::filled(30, 30, Tile::PLAIN);
         let mut animals = Animals::default();
-        for minute in (from..from + minutes).step_by(10) {
+        for minute in (from..from + minutes).step_by(STEP_MINUTES as usize) {
             camp.turn(minute, &grid, &Fires::default(), &mut animals, HOME);
         }
     }
@@ -643,8 +643,8 @@ mod tests {
         let mut camp = camp_with(Task::Gather);
         run(&mut camp, 6 * 60, 24 * 60);
         assert_eq!(camp.residents[0].needs.health(), 100);
-        assert_eq!(camp.residents[0].needs.hunger(), 50);
-        run(&mut camp, 6 * 60, 5 * 24 * 60);
+        assert_eq!(camp.residents[0].needs.hunger(), 75);
+        run(&mut camp, 6 * 60, 8 * 24 * 60);
         assert!(camp.residents.is_empty());
     }
 

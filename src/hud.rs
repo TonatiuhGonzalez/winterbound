@@ -4,12 +4,15 @@ use bevy::prelude::*;
 
 use crate::camp::Camp;
 use crate::clock::{ClockSystems, GameClock};
+use crate::crafting::Fires;
 use crate::crafting::Recipe;
 use crate::gathering::Feedback;
+use crate::grid::{Grid, GridPos};
 use crate::i18n::tr;
 use crate::inventory::{Inventory, InventoryOpen, Item};
+use crate::movement::Player;
 use crate::session::Session;
-use crate::survival::{Mode, Needs, SurvivalSystems};
+use crate::survival::{by_the_hearth, degrees, warming_forecast, Mode, Needs, SurvivalSystems};
 
 /// Fira Mono completa (licencia en `assets/fonts/OFL.txt`): la fuente por
 /// defecto de Bevy no incluye acentos.
@@ -193,15 +196,13 @@ fn update_inventory(
 
 fn update_needs(needs: Res<Needs>, mut texts: Query<&mut Text, With<NeedsText>>) {
     let label = format!(
-        "{} {}  {} {}  {} {}  {} {}",
+        "{} {}  {} {}  {} {}",
         tr("Salud", "Health"),
         needs.health(),
         tr("Temp.", "Temp."),
-        needs.temperature(),
+        degrees(needs.temperature()),
         tr("Hambre", "Hunger"),
-        needs.hunger(),
-        tr("Energía", "Energy"),
-        needs.energy()
+        needs.hunger()
     );
     for mut text in &mut texts {
         if text.0 != label {
@@ -210,6 +211,7 @@ fn update_needs(needs: Res<Needs>, mut texts: Query<&mut Text, With<NeedsText>>)
     }
 }
 
+#[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
 fn update_overlay(
     mode: Res<Mode>,
     needs: Res<Needs>,
@@ -218,6 +220,10 @@ fn update_overlay(
     session: Res<Session>,
     mut overlays: Query<(&mut Visibility, &mut BackgroundColor), With<Overlay>>,
     mut texts: Query<&mut Text, With<OverlayText>>,
+    clock: Res<GameClock>,
+    grid: Res<Grid>,
+    fires: Res<Fires>,
+    players: Query<&GridPos, With<Player>>,
 ) {
     let (content, darkness) = match *mode {
         Mode::Playing => (String::new(), 0.0),
@@ -237,14 +243,27 @@ fn update_overlay(
             );
             (content, 0.85)
         }
-        Mode::ChoosingSleep => (
-            tr(
+        Mode::ChoosingSleep => {
+            let mut content = tr(
                 "¿Cuántas horas quieres dormir? (1-9)\nZ o Esc: cancelar",
                 "How many hours do you want to sleep? (1-9)\nZ or Esc: cancel",
             )
-            .into(),
-            0.8,
-        ),
+            .to_string();
+            let minute = clock.minutes();
+            if let Ok(&pos) = players.single() {
+                if by_the_hearth(&grid, &fires, pos, minute) && needs.temperature() < 370 {
+                    content += tr(
+                        "\n\nJunto al fuego, despertarás con:",
+                        "\n\nBy the fire, you will wake up at:",
+                    );
+                    let forecast = warming_forecast(*needs, &fires, pos, minute);
+                    for (hour, &temperature) in forecast.iter().enumerate() {
+                        content += &format!("\n{} h: {}", hour + 1, degrees(temperature));
+                    }
+                }
+            }
+            (content, 0.8)
+        }
         Mode::Dead(cause) => {
             let lived = needs.lived();
             let resources: Vec<String> = Item::ALL

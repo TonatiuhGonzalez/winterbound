@@ -183,7 +183,7 @@ CICLO DÍA/NOCHE
 
 -   El juego funciona por turnos/acciones.
 -   Cada acción consume una cantidad de tiempo.
--   Moverse una casilla representa 10 minutos de tiempo de juego.
+-   Moverse una casilla representa 5 minutos de tiempo de juego.
     CONFIRMADO como valor definitivo.
 -   El día tiene 24 horas.
 -   Se contemplan 12 horas de día y 12 horas de noche.
@@ -229,8 +229,9 @@ condiciones de frío. - La supervivencia requiere administrar y consumir
 recursos. - La muerte es permanente (permadeath). Si el personaje muere,
 pierde la partida. CONFIRMADO.
 
-Necesidades del jugador: - Salud, frío/temperatura, hambre y
-energía/estamina. CONFIRMADO como conjunto de necesidades. - Sed NO se
+Necesidades del jugador: - Salud, frío/temperatura y hambre.
+CONFIRMADO como conjunto de necesidades (la energía se eliminó
+tras la Fase 9). - Sed NO se
 añade como necesidad; sigue siendo únicamente un ejemplo no aprobado. -
 No añadir más necesidades adicionales sin aprobación.
 
@@ -266,24 +267,24 @@ recuperan salud directamente: POR DEFINIR (no asumir que sí sin
 aprobación).
 
 Valores de Fase 5 (CONFIRMADOS):
-- Salud y temperatura corporal: de 0 a 100. La salud baja cuando la
-  temperatura es menor que 30.
-- Noche sin fuego ("mortal"): la temperatura baja 20 por hora y, por
-  debajo de 30, la salud baja 15 por hora.
-- En Fase 5 no hay ninguna fuente de calor; fogata y refugios llegan en
-  Fase 6.
-- Hambre: barra de 0 a 100 que se vacía en 24 horas de juego. Se come
+- Salud: de 0 a 100.
+- Temperatura corporal: en grados, con tope de 37.0 y mínimo de 33.0. La
+  salud empieza a bajar al llegar a 34.5, a 15 por hora; en 33.0 baja el
+  doble (30 por hora).
+- Sin protección, de noche la temperatura baja 0.5 grados por hora; de día
+  sube 0.5 por hora. Con abrigo, de noche baja la mitad.
+- Hambre: barra de 0 a 100 que se vacía en 48 horas de juego. Se come
   desde el inventario; cada baya recupera 5. En 0 se pierden 5 de salud
   por hora.
-- Energía: de 0 a 100. Gasto: caminar 1 por cada 2 pasos, recolectar arbusto 4, cada golpe
-  a un árbol 6, cada golpe a una roca 8. Con energía en 0, cada acción
-  tarda el doble. Cada hora dormida recupera 12; 8 horas seguidas
-  recuperan las 100.
-- De día (06:00-18:00) la temperatura sube 20 por hora. La salud sube 5
-  por hora si la temperatura es 30 o más y el hambre no está en 0.
-- Dormir: tecla Z y después un número 1-9 (horas), a cualquier hora.
-  Durante el sueño siguen actuando frío y hambre; el personaje despierta
-  solo cuando el frío empieza a hacer daño.
+- No hay energía ni estamina.
+- La salud sube 5 por hora si la temperatura está por encima de 34.5 y el
+  hambre no está en 0.
+- Dormir: tecla Z y después un número 1-9 (horas), a cualquier hora. Con la
+  temperatura en 34.5 o menos solo se puede dormir dentro de una choza con
+  una fogata en rango; la pantalla muestra la temperatura que se tendrá al
+  despertar según las horas.
+- Durante el sueño siguen actuando frío y hambre; el personaje despierta si
+  el frío empieza a hacer daño y no hay fuego que lo caliente.
 - Comer: con el panel de inventario abierto (I), tecla C; no gasta tiempo.
 - Muerte: pantalla con causa, tiempo sobrevivido y recursos; Enter empieza
   una partida nueva en otro mundo.
@@ -318,7 +319,7 @@ Recolección y peso (Fase 4): - El jugador mira hacia la última flecha
 pulsada (aunque el paso esté bloqueado) y con la tecla E recolecta la
 casilla de enfrente. CONFIRMADO. - La recolección es por golpes: cada
 pulsación de E es un golpe que quita una porción de la "vida" del recurso y
-gasta 10 minutos. CONFIRMADO. - Árbol: 3 golpes, da 2 + 2 + 1 de madera.
+gasta 5 minutos. CONFIRMADO. - Árbol: 3 golpes, da 2 + 2 + 1 de madera.
 Roca: 4 golpes, da 1 + 1 + 1 de piedra y el cuarto golpe solo la agota.
 Arbusto: 1 golpe, 3 bayas. CONFIRMADO. - El daño de un recurso se conserva
 aunque el jugador se aleje. - Barra de vida: solo se ve en recursos ya
@@ -382,15 +383,14 @@ arriba para estos objetos):
   fabrica; fogata y choza aparecen en la casilla de enfrente.
 - Alcance: fogata, choza, hacha, pico y carbón. Arco y flechas quedan para
   cuando exista la caza.
-- Fogata: 10 de madera o 4 de carbón, 10 minutos, arde 12 horas. Hasta 2
-  casillas de distancia la temperatura sube 20 por hora. Esas mismas
+- Fogata: 10 de madera o 4 de carbón, 5 minutos, arde 12 horas. Hasta 2
+  casillas de distancia la temperatura sube 0.5 grados por hora. Esas mismas
   casillas se ven iluminadas aunque sea de noche.
-- Choza: 20 madera + 3 piedra, 4 horas. El jugador entra en su casilla y
+- Choza: 20 madera + 3 piedra, 2 horas. El jugador entra en su casilla y
   dentro la temperatura no baja ni sube.
-- Hacha y pico: 4 madera + 3 piedra, 1 hora, no se rompen. Con hacha el
+- Hacha y pico: 4 madera + 3 piedra, 30 minutos, no se rompen. Con hacha el
   árbol da 8 de madera; con pico la roca da 5 de piedra (mismos golpes).
-- Carbón: 4 madera dan 2 carbón, 1 hora; pesa 1 por unidad.
-- Fabricar gasta 6 de energía por hora.
+- Carbón: 4 madera dan 2 carbón, 30 minutos; pesa 1 por unidad.
 
 Los valores numéricos usados en conversaciones anteriores son ejemplos,
 no requisitos aprobados.
@@ -420,7 +420,7 @@ Decisiones de Fase 7 (CONFIRMADAS; sustituyen a lo marcado POR DEFINIR
 arriba):
 - Especies: liebre, reno y lobo. Liebres y renos en llanura y bosque;
   lobos en bosque. Se colocan al crear el mundo, escasos, y no reaparecen.
-- Actúan cada 10 minutos de juego, solo a 20 casillas o menos del jugador.
+- Actúan cada 5 minutos de juego (una vez por paso del jugador), solo a 20 casillas o menos del jugador.
   Se ven solo dentro de la visión actual o de la luz de una fogata. Sin
   detectar al jugador deambulan.
 - Liebre y reno huyen al tener al jugador a 3 casillas, a la mitad de su
@@ -430,11 +430,11 @@ arriba):
   una fogata ni ataca dentro de la choza; dormido al raso, la mordida
   despierta.
 - Ataque: E golpea al animal de enfrente; R dispara una flecha en línea
-  recta hasta 4 casillas. 10 minutos y 4 de energía.
+  recta hasta 4 casillas. 5 minutos.
 - Golpes que aguantan: liebre 1, reno 3, lobo 3; una flecha es un golpe.
 - Botín: liebre 1 carne + 1 piel; reno 4 carne + 3 pieles; lobo 2 pieles.
-- Arco: 5 madera, 1 h. 5 flechas: 2 madera + 1 piedra, 30 min. Abrigo:
-  4 pieles, 2 h; reduce a la mitad el frío nocturno al raso.
+- Arco: 5 madera, 30 min. 5 flechas: 2 madera + 1 piedra, 15 min. Abrigo:
+  4 pieles, 1 h; reduce a la mitad el frío nocturno al raso.
 - La carne recupera 25 de hambre y se come desde el inventario.
 - Peso: carne 1, piel 1, flecha 0.5.
 
@@ -467,7 +467,8 @@ arriba):
 - Viven en la choza; su trabajo da resultados con el tiempo, sin verlos
   moverse. Trabajan de 06:00 a 21:00 y descansan hasta las 06:00.
 - Tienen salud, hambre y temperatura como el jugador; su hambre baja a la
-  mitad de velocidad. La choza los protege del frío. Pueden morir.
+  mitad de velocidad que la del jugador (se vacía en 4 días). La choza
+  los protege del frío. Pueden morir.
 - Comen de un almacén en la choza, donde también dejan su trabajo. El
   panel de la choza se abre con G, dentro de ella o al lado.
 - Tareas (una a la vez), por cada 6 horas: recolectar, 5 madera; cazar,

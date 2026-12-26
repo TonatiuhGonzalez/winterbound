@@ -17,7 +17,7 @@ use crate::survival::{Mode, Needs};
 use crate::worldgen::{world, PlayerStart};
 
 /// Hay que subirla si cambia el formato o la generación del mundo.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
 pub struct Save {
@@ -146,7 +146,9 @@ mod tests {
         );
         world.resource_mut::<Inventory>().add(Item::Wood, 4);
         world.resource_mut::<GameClock>().advance(90);
-        world.resource_mut::<Needs>().act(10, 30);
+        world
+            .resource_mut::<Needs>()
+            .step(true, crate::survival::Exposure::Open, 0);
         let save = snapshot(world, 7).unwrap();
         let text = serde_json::to_string(&save).unwrap();
         // Tiene que caber de sobra en el almacenamiento del navegador.
@@ -159,7 +161,8 @@ mod tests {
         assert_eq!(tile.obstacle, Some(Obstacle::Shelter));
         assert_eq!(world.resource::<Inventory>().count(Item::Wood), 4);
         assert_eq!(world.resource::<GameClock>().label(), "Día 1 - 07:30");
-        assert_eq!(world.resource::<Needs>().energy(), 70);
+        assert_eq!(world.resource::<Needs>().temperature(), 370);
+        assert_eq!(world.resource::<Needs>().lived(), 5);
         let again = serde_json::to_string(&snapshot(world, 7).unwrap()).unwrap();
         assert_eq!(text.len(), again.len());
     }

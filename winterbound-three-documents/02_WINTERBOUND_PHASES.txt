@@ -193,6 +193,17 @@ el documento principal. - La partida puede iniciarse, jugarse, guardarse
 y finalizar correctamente. - La distribución se realiza para las
 plataformas aprobadas.
 
+============================================================ MEJORAS
+(POSTERIORES A FASE 9)
+============================================================
+
+- [x] Quitar la energía.
+- [x] Hambre del jugador: 48 horas.
+- [x] Pasos, golpes, ataques y fabricación a la mitad de tiempo.
+- [x] Dormir con frío dentro de una choza con fogata, viendo la temperatura
+  prevista.
+- [x] Temperatura en grados (37.0 a 33.0) y daño doble en el mínimo.
+
 ============================================================ REGLA DE
 CIERRE DE FASE
 ============================================================

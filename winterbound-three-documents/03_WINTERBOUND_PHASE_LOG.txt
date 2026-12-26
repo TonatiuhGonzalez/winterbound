@@ -504,5 +504,19 @@ Resumen: El usuario pidió cerrar la fase. Resultado / evidencia: commit
 77db355 en main. Pendientes: arte final, pruebas de rendimiento, sonidos sin
 escuchar, Windows y publicación.
 
+Fecha: 2026-12-26 Fase: Mejoras posteriores a Fase 9 Cambio de estado: sin
+cambio (todas las fases siguen como estaban) Resumen: El usuario pidió
+quitar la energía, alargar el hambre a 48 horas, reducir a la mitad los
+tiempos, permitir dormir con frío junto a una fogata dentro de la choza y
+pasar la temperatura a grados. Decisiones actualizadas en
+01_WINTERBOUND_MASTER_SPEC.txt secciones 5, 6, 8, 9 y 10. Interpretaciones a
+revisar: se mantiene el ritmo de enfriamiento (0.5 grados por hora), así que
+el daño empieza a las 5 horas de noche; solo el daño por frío se duplica en
+33.0; la producción de los reclutados (6 h) y las 12 h de la fogata no
+cambian. Las partidas guardadas antes de este cambio no son compatibles.
+Resultado / evidencia: en macOS, `cargo test` (49 pruebas) y `cargo clippy`
+correctos; dormir junto al fuego y la temperatura prevista comprobados en
+Chrome. Pendientes: que el usuario lo pruebe; probar en Windows.
+
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

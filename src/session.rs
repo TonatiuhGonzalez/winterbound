@@ -75,7 +75,7 @@ impl Session {
                 Slot::Dead(day) => {
                     format!("{} {day}", tr("terminada en el día", "ended on day"))
                 }
-                Slot::Broken => tr("dañada", "damaged").to_string(),
+                Slot::Broken => tr("no compatible", "not compatible").to_string(),
             };
             lines.push(format!("{}. {state}", i + 1));
         }
@@ -187,8 +187,8 @@ fn menu(
                 }
                 Slot::Broken => {
                     session.notice = tr(
-                        "Partida dañada: bórrala con B",
-                        "Damaged save: delete it with B",
+                        "Partida de otra versión o dañada: bórrala con B",
+                        "Old or damaged save: delete it with B",
                     )
                     .into();
                 }

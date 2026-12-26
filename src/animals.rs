@@ -13,7 +13,7 @@ use crate::input::{GatherAction, ShootAction};
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::{world_position, Facing, MovementSystems, Player, TILE_SIZE};
 use crate::sound::Sfx;
-use crate::survival::{Mode, Needs, SurvivalSystems};
+use crate::survival::{Mode, SurvivalSystems};
 use crate::worldgen::random;
 
 /// Solo actúan los animales a esta distancia del jugador, en casillas.
@@ -28,8 +28,7 @@ const RAIDER_DAMAGE: u32 = 15;
 /// Distancia a la que un vigilante mantiene a los lobos.
 const GUARD_RADIUS: i32 = 4;
 const ARROW_RANGE: i32 = 4;
-const ATTACK_MINUTES: u32 = 10;
-const ATTACK_ENERGY: u32 = 4;
+const ATTACK_MINUTES: u32 = 5;
 
 // Probabilidad por casilla libre (provisional: "escasos").
 const HARE_DENSITY: f32 = 1.0 / 600.0;
@@ -183,7 +182,7 @@ impl Animals {
         self.rng
     }
 
-    /// Un turno de 10 minutos. Devuelve el daño que recibe el jugador.
+    /// Un turno de 5 minutos. Devuelve el daño que recibe el jugador.
     pub fn turn(
         &mut self,
         grid: &Grid,
@@ -315,7 +314,6 @@ impl Plugin for AnimalsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Animals>()
             .init_resource::<Mode>()
-            .init_resource::<Needs>()
             .add_message::<TimeSpent>()
             .add_message::<Sfx>()
             .add_message::<Feedback>()
@@ -349,7 +347,6 @@ fn attack(
     grid: Res<Grid>,
     mut animals: ResMut<Animals>,
     mut inventory: ResMut<Inventory>,
-    mut needs: ResMut<Needs>,
     players: Query<(&GridPos, &Facing), With<Player>>,
     mut time_spent: MessageWriter<TimeSpent>,
     mut feedback: MessageWriter<Feedback>,
@@ -387,7 +384,7 @@ fn attack(
     let Some((species, dead)) = animals.hit(target) else {
         return;
     };
-    time_spent.write(TimeSpent(needs.act(ATTACK_MINUTES, ATTACK_ENERGY)));
+    time_spent.write(TimeSpent(ATTACK_MINUTES));
     sounds.write(Sfx::Hit);
     let message = if dead {
         let mut got = Vec::new();

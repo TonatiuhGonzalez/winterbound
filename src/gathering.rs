@@ -12,14 +12,14 @@ use crate::input::GatherAction;
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::{Facing, MovementSystems, Player};
 use crate::sound::Sfx;
-use crate::survival::{Mode, Needs};
+use crate::survival::Mode;
 
 /// Aviso breve para el jugador.
 #[derive(Message, Clone, Debug)]
 pub struct Feedback(pub String);
 
 /// Minutos del juego que cuesta cada golpe.
-const HIT_MINUTES: u32 = 10;
+const HIT_MINUTES: u32 = 5;
 
 /// Recurso y cantidad que da cada golpe; su longitud son los golpes que
 /// aguanta. Las herramientas dan más material con los mismos golpes.
@@ -33,16 +33,6 @@ fn harvest(obstacle: Obstacle, axe: bool, pickaxe: bool) -> Option<(Item, &'stat
         Obstacle::Bush => (Item::Berries, &[3]),
         _ => return None,
     })
-}
-
-/// Energía que cuesta cada golpe.
-fn energy_cost(obstacle: Obstacle) -> u32 {
-    match obstacle {
-        Obstacle::Tree => 6,
-        Obstacle::Rock => 8,
-        Obstacle::Bush => 4,
-        _ => 0,
-    }
 }
 
 /// Golpes recibidos por cada recurso que sigue en pie.
@@ -76,7 +66,6 @@ impl Plugin for GatheringPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Damage>()
             .init_resource::<Mode>()
-            .init_resource::<Needs>()
             .init_resource::<Animals>()
             .add_message::<Feedback>()
             .add_message::<TimeSpent>()
@@ -99,7 +88,6 @@ fn gather(
     mut inventory: ResMut<Inventory>,
     mut damage: ResMut<Damage>,
     mode: Res<Mode>,
-    mut needs: ResMut<Needs>,
     animals: Res<Animals>,
     players: Query<(&GridPos, &Facing), With<Player>>,
     mut time_spent: MessageWriter<TimeSpent>,
@@ -127,9 +115,9 @@ fn gather(
     let found = grid.tile(target).and_then(|tile| {
         let obstacle = tile.obstacle?;
         let (item, portions) = harvest(obstacle, inventory.axe, inventory.pickaxe)?;
-        Some((tile.biome, obstacle, item, portions))
+        Some((tile.biome, item, portions))
     });
-    let Some((biome, obstacle, item, portions)) = found else {
+    let Some((biome, item, portions)) = found else {
         feedback.write(Feedback(
             tr("No hay nada que recolectar", "There is nothing to gather").into(),
         ));
@@ -156,7 +144,7 @@ fn gather(
     } else {
         damage.0.insert(target, hits + 1);
     }
-    time_spent.write(TimeSpent(needs.act(HIT_MINUTES, energy_cost(obstacle))));
+    time_spent.write(TimeSpent(HIT_MINUTES));
     sounds.write(Sfx::Hit);
     if quantity > 0 {
         let lost = if added < quantity {

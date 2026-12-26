@@ -11,7 +11,7 @@ use crate::grid::{Biome, Grid, GridPos, Obstacle, Tile};
 use crate::input::MenuAction;
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::{Facing, MovementSystems, Player};
-use crate::survival::{Mode, Needs};
+use crate::survival::Mode;
 
 /// Minutos que arde una fogata.
 const BURN_MINUTES: u32 = 12 * 60;
@@ -73,17 +73,12 @@ impl Recipe {
 
     fn minutes(self) -> u32 {
         match self {
-            Recipe::Campfire | Recipe::CoalCampfire => 10,
-            Recipe::Coal | Recipe::Axe | Recipe::Pickaxe | Recipe::Bow => 60,
-            Recipe::Arrows => 30,
-            Recipe::Coat => 2 * 60,
-            Recipe::Shelter => 4 * 60,
+            Recipe::Campfire | Recipe::CoalCampfire => 5,
+            Recipe::Coal | Recipe::Axe | Recipe::Pickaxe | Recipe::Bow => 30,
+            Recipe::Arrows => 15,
+            Recipe::Coat => 60,
+            Recipe::Shelter => 2 * 60,
         }
-    }
-
-    /// 6 de energía por hora.
-    fn energy(self) -> u32 {
-        self.minutes() / 10
     }
 
     /// Lo que se levanta en la casilla de enfrente, si levanta algo.
@@ -148,7 +143,6 @@ impl Plugin for CraftingPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Fires>()
             .init_resource::<Mode>()
-            .init_resource::<Needs>()
             .init_resource::<Animals>()
             .init_resource::<Camp>()
             .init_resource::<GameClock>()
@@ -175,7 +169,6 @@ fn craft(
     mut mode: ResMut<Mode>,
     mut grid: ResMut<Grid>,
     mut inventory: ResMut<Inventory>,
-    mut needs: ResMut<Needs>,
     mut fires: ResMut<Fires>,
     animals: Res<Animals>,
     mut camp: ResMut<Camp>,
@@ -222,7 +215,7 @@ fn craft(
                 for &(item, quantity) in recipe.cost() {
                     inventory.take(item, quantity);
                 }
-                let minutes = needs.act(recipe.minutes(), recipe.energy());
+                let minutes = recipe.minutes();
                 match recipe {
                     Recipe::Coal => {
                         inventory.add(Item::Coal, 2);

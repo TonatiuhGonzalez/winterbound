@@ -10,11 +10,11 @@ use crate::clock::TimeSpent;
 use crate::grid::{Direction, Grid, GridPos};
 use crate::input::MoveAction;
 use crate::inventory::InventoryOpen;
-use crate::survival::{Mode, Needs};
+use crate::survival::Mode;
 
 pub const TILE_SIZE: f32 = 16.0;
 /// Moverse una casilla cuesta 10 minutos de juego.
-const MOVE_MINUTES: u32 = 10;
+const MOVE_MINUTES: u32 = 5;
 const SLIDE_DURATION: Duration = Duration::from_millis(100);
 
 #[derive(Component)]
@@ -44,7 +44,6 @@ impl Plugin for MovementPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<InventoryOpen>()
             .init_resource::<Mode>()
-            .init_resource::<Needs>()
             .init_resource::<Animals>()
             .add_message::<TimeSpent>()
             .add_systems(Update, (start_moves, slide).chain().in_set(MovementSystems));
@@ -61,7 +60,6 @@ fn start_moves(
     animals: Res<Animals>,
     open: Res<InventoryOpen>,
     mode: Res<Mode>,
-    mut needs: ResMut<Needs>,
     mut players: Query<(Entity, &mut GridPos, &mut Facing, Has<Slide>), With<Player>>,
 ) {
     let action = actions.read().last().copied();
@@ -85,7 +83,7 @@ fn start_moves(
         timer: Timer::new(SLIDE_DURATION, TimerMode::Once),
     });
     *pos = target;
-    time_spent.write(TimeSpent(needs.walk(MOVE_MINUTES)));
+    time_spent.write(TimeSpent(MOVE_MINUTES));
 }
 
 fn slide(
