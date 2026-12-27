@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use crate::animals::Animals;
 use crate::clock::{ClockSystems, TimeSpent};
-use crate::grid::{Grid, GridPos, Obstacle, Tile};
+use crate::grid::{Biome, Grid, GridPos, Obstacle, Tile};
 use crate::input::GatherAction;
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::{Facing, MovementSystems, Player};
@@ -105,10 +105,25 @@ fn gather(
     if animals.occupies(target) {
         return;
     }
+    // Del hielo se ocupa la pesca.
+    if grid
+        .tile(target)
+        .is_some_and(|t| t.biome == Biome::FrozenWater)
+    {
+        return;
+    }
     // Con las personas y los almacenes trata el campamento.
     if matches!(
         grid.tile(target).and_then(|t| t.obstacle),
-        Some(Obstacle::Person | Obstacle::EnemyStore | Obstacle::Campfire | Obstacle::Chest)
+        Some(
+            Obstacle::Person
+                | Obstacle::EnemyStore
+                | Obstacle::Campfire
+                | Obstacle::Chest
+                | Obstacle::Fence
+                | Obstacle::WatchPost
+                | Obstacle::Trap
+        )
     ) {
         return;
     }

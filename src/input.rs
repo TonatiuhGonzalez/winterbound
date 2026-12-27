@@ -42,8 +42,8 @@ pub enum MenuAction {
 #[derive(Message, Clone, Copy, Debug)]
 pub struct RestartAction;
 
-/// Teclas 1-9, en la fila de números y en el teclado numérico.
-const DIGIT_KEYS: [[KeyCode; 2]; 9] = [
+/// Teclas 1-9 y 0 (la décima), en la fila de números y en el teclado numérico.
+const DIGIT_KEYS: [[KeyCode; 2]; 10] = [
     [KeyCode::Digit1, KeyCode::Numpad1],
     [KeyCode::Digit2, KeyCode::Numpad2],
     [KeyCode::Digit3, KeyCode::Numpad3],
@@ -53,6 +53,7 @@ const DIGIT_KEYS: [[KeyCode; 2]; 9] = [
     [KeyCode::Digit7, KeyCode::Numpad7],
     [KeyCode::Digit8, KeyCode::Numpad8],
     [KeyCode::Digit9, KeyCode::Numpad9],
+    [KeyCode::Digit0, KeyCode::Numpad0],
 ];
 
 const ARROW_KEYS: [(KeyCode, Direction); 4] = [

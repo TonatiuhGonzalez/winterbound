@@ -6,6 +6,7 @@ use crate::camp::{Camp, MealReport};
 use crate::clock::{ClockSystems, GameClock};
 use crate::crafting::Fires;
 use crate::crafting::Recipe;
+use crate::fishing::Angling;
 use crate::gathering::Feedback;
 use crate::grid::{Grid, GridPos};
 use crate::i18n::tr;
@@ -25,9 +26,9 @@ const FEEDBACK_SECONDS: f32 = 2.0;
 fn controls() -> &'static str {
     tr(
         "Flechas: moverse   E: recolectar/golpear/usar   R: disparar   F: fabricar   Z: dormir   I: inventario   G: choza\n\
-         C: cocinar   1-9: elegir   Esc: cancelar o menú   Enter: menú al morir",
+         C: cocinar   1-9 y 0: elegir   Esc: cancelar o menú   Enter: menú al morir",
         "Arrows: move   E: gather/hit/use   R: shoot   F: craft   Z: sleep   I: inventory   G: shelter\n\
-         C: cook   1-9: choose   Esc: cancel or menu   Enter: menu when dead",
+         C: cook   1-9 and 0: choose   Esc: cancel or menu   Enter: menu when dead",
     )
 }
 
@@ -212,6 +213,7 @@ fn update_overlay(
     inventory: Res<Inventory>,
     camp: Res<Camp>,
     report: Res<MealReport>,
+    angling: Res<Angling>,
     session: Res<Session>,
     mut overlays: Query<(&mut Visibility, &mut BackgroundColor), With<Overlay>>,
     mut texts: Query<&mut Text, With<OverlayText>>,
@@ -233,6 +235,15 @@ fn update_overlay(
             ),
             0.9,
         ),
+        Mode::Fishing => (
+            format!(
+                "{}\n\n{}\n\n{}",
+                tr("Pesca", "Fishing"),
+                angling.result,
+                tr("E: pescar   Esc: cancelar", "E: fish   Esc: cancel")
+            ),
+            0.5,
+        ),
         Mode::Cooking => {
             let lines: Vec<String> = Recipe::COOKING
                 .iter()
@@ -247,15 +258,27 @@ fn update_overlay(
             );
             (content, 0.85)
         }
-        Mode::Crafting => {
-            let lines: Vec<String> = Recipe::ALL
+        Mode::Crafting(page) => {
+            let (title, recipes, other): (_, &[Recipe], _) = if page == 0 {
+                (
+                    tr("Construir", "Build"),
+                    &Recipe::BUILDINGS,
+                    tr("0: objetos", "0: items"),
+                )
+            } else {
+                (
+                    tr("Fabricar objetos", "Craft items"),
+                    &Recipe::OBJECTS,
+                    tr("0: construir", "0: build"),
+                )
+            };
+            let lines: Vec<String> = recipes
                 .iter()
                 .enumerate()
                 .map(|(i, recipe)| format!("{}. {}", i + 1, recipe.menu_line()))
                 .collect();
             let content = format!(
-                "{}\n\n{}\n\n{}",
-                tr("Fabricar", "Craft"),
+                "{title}\n\n{}\n\n{other}   {}",
                 lines.join("\n"),
                 tr("F o Esc: cerrar", "F or Esc: close")
             );

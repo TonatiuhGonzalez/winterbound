@@ -54,6 +54,7 @@ pub fn world(seed: u64) -> (Grid, GridPos, Animals, Camp) {
     let start = find_start(&grid);
     let mut animals = Animals::spawn(&grid, seed);
     let camp = Camp::populate(&mut grid, &mut animals, start, seed);
+    animals.add_bears(&grid, seed);
     grid.mark_pristine();
     (grid, start, animals, camp)
 }

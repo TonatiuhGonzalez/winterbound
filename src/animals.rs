@@ -25,6 +25,9 @@ const RAIDER_SIGHT: i32 = 4;
 const RAIDER_RANGE: i32 = 8;
 const WOLF_DAMAGE: u32 = 10;
 const RAIDER_DAMAGE: u32 = 15;
+const BEAR_DAMAGE: u32 = 25;
+/// Por casilla de bosque: muy escasos.
+const BEAR_DENSITY: f32 = 1.0 / 4000.0;
 /// Distancia a la que un vigilante mantiene a los lobos.
 const GUARD_RADIUS: i32 = 4;
 const ARROW_RANGE: i32 = 4;
@@ -49,6 +52,7 @@ pub enum Species {
     Wolf,
     /// Enemigo de una aldea.
     Raider,
+    Bear,
 }
 
 impl Species {
@@ -57,6 +61,7 @@ impl Species {
             Species::Hare => 1,
             Species::Reindeer | Species::Wolf => 3,
             Species::Raider => 4,
+            Species::Bear => 6,
         }
     }
 
@@ -66,6 +71,7 @@ impl Species {
             Species::Reindeer => &[(Item::Meat, 4), (Item::Hide, 3)],
             Species::Wolf => &[(Item::Hide, 2)],
             Species::Raider => &[],
+            Species::Bear => &[(Item::Meat, 6), (Item::Hide, 4)],
         }
     }
 
@@ -75,6 +81,7 @@ impl Species {
             Species::Reindeer => tr("reno", "reindeer"),
             Species::Wolf => tr("lobo", "wolf"),
             Species::Raider => tr("enemigo", "enemy"),
+            Species::Bear => tr("oso", "bear"),
         }
     }
 }
@@ -90,6 +97,9 @@ struct Animal {
     home: GridPos,
     /// Vino en un asalto y se retira al amanecer.
     raiding: bool,
+    /// Un oso solo rompe una valla.
+    #[serde(default)]
+    broke: bool,
 }
 
 impl Animal {
@@ -101,6 +111,7 @@ impl Animal {
             resting: true,
             home: pos,
             raiding: false,
+            broke: false,
         }
     }
 }
@@ -115,6 +126,11 @@ pub struct Animals {
     all: Vec<Animal>,
     /// Estado del generador de los pasos al azar.
     rng: u64,
+    /// Vallas rotas y robos de osos aún sin aplicar.
+    #[serde(skip)]
+    broken: Vec<GridPos>,
+    #[serde(skip)]
+    thefts: u32,
 }
 
 impl Animals {
@@ -143,7 +159,47 @@ impl Animals {
                 all.push(Animal::new(species, pos));
             }
         }
-        Self { all, rng: seed | 1 }
+        Self {
+            all,
+            rng: seed | 1,
+            ..default()
+        }
+    }
+
+    /// Los osos se colocan aparte, cuando el mundo ya está poblado.
+    pub fn add_bears(&mut self, grid: &Grid, seed: u64) {
+        for y in 0..grid.height {
+            for x in 0..grid.width {
+                let pos = GridPos { x, y };
+                let forest = grid
+                    .tile(pos)
+                    .is_some_and(|t| t.obstacle.is_none() && t.biome == Biome::SnowForest);
+                if forest
+                    && pos != grid.center()
+                    && random(seed ^ 13, x, y) < BEAR_DENSITY
+                    && !self.occupies(pos)
+                {
+                    self.all.push(Animal::new(Species::Bear, pos));
+                }
+            }
+        }
+    }
+
+    /// Un oso que va a robar al cofre.
+    pub fn add_visiting_bear(&mut self, pos: GridPos, chest: GridPos) {
+        self.all.push(Animal {
+            home: chest,
+            raiding: true,
+            ..Animal::new(Species::Bear, pos)
+        });
+    }
+
+    pub fn take_broken(&mut self) -> Vec<GridPos> {
+        std::mem::take(&mut self.broken)
+    }
+
+    pub fn take_thefts(&mut self) -> u32 {
+        std::mem::take(&mut self.thefts)
     }
 
     pub fn occupies(&self, pos: GridPos) -> bool {
@@ -192,6 +248,7 @@ impl Animals {
         };
         let protected = sheltered || near_guard(player);
         let mut harm = 0;
+        let mut gone = Vec::new();
         for i in 0..self.all.len() {
             let mut animal = self.all[i];
             let distance = distance_squared(animal.pos, player);
@@ -214,7 +271,39 @@ impl Animals {
             };
             // El lobo dentro de la zona vigilada se aleja; si no, persigue.
             let lit = wolf && near_guard(animal.pos);
-            let next = if raider {
+            let bear = animal.species == Species::Bear;
+            // Un oso va a por el jugador si lo ve y, si vino a robar, al cofre.
+            let goal = if bear && seen {
+                Some(player)
+            } else {
+                (bear && animal.raiding).then_some(animal.home)
+            };
+            let next = if let Some(goal) = goal {
+                let near = distance_squared(animal.pos, goal);
+                let closer = DIRECTIONS
+                    .map(|d| animal.pos.step(d))
+                    .into_iter()
+                    .filter(|&p| distance_squared(p, goal) < near);
+                let step = (near > 1)
+                    .then(|| {
+                        closer
+                            .clone()
+                            .filter(|&p| free(p, &self.all))
+                            .min_by_key(|&p| distance_squared(p, goal))
+                    })
+                    .flatten();
+                if step.is_none() && near > 1 && !animal.broke {
+                    let fence = closer.clone().find(|&p| {
+                        p != player
+                            && grid.tile(p).and_then(|t| t.obstacle) == Some(Obstacle::Fence)
+                    });
+                    if let Some(fence) = fence {
+                        animal.broke = true;
+                        self.broken.push(fence);
+                    }
+                }
+                step
+            } else if raider {
                 // Persigue sin salir de su territorio; si pierde de vista, vuelve.
                 let goal = if seen { player } else { animal.home };
                 let near = distance_squared(animal.pos, goal);
@@ -264,11 +353,21 @@ impl Animals {
             if distance_squared(animal.pos, player) == 1 {
                 if raider {
                     harm += RAIDER_DAMAGE;
+                } else if bear && !sheltered {
+                    harm += BEAR_DAMAGE;
                 } else if wolf && !protected {
                     harm += WOLF_DAMAGE;
                 }
             }
+            // Junto al cofre roba y se marcha.
+            if bear && animal.raiding && !seen && distance_squared(animal.pos, animal.home) == 1 {
+                self.thefts += 1;
+                gone.push(i);
+            }
             self.all[i] = animal;
+        }
+        for i in gone.into_iter().rev() {
+            self.all.swap_remove(i);
         }
         harm
     }
@@ -293,7 +392,9 @@ impl Animals {
             if self.occupies(pos) {
                 return Some(pos);
             }
-            if grid.tile(pos).is_none_or(|t| t.obstacle.is_some()) {
+            if grid.tile(pos).is_none_or(|t| {
+                !matches!(t.obstacle, None | Some(Obstacle::IceHole | Obstacle::Fence))
+            }) {
                 break;
             }
         }
@@ -455,6 +556,7 @@ fn draw(
             Species::Reindeer => (12.0, [0.50, 0.30, 0.15]),
             Species::Wolf => (10.0, [0.12, 0.08, 0.16]),
             Species::Raider => (12.0, [0.50, 0.00, 0.12]),
+            Species::Bear => (14.0, [0.25, 0.14, 0.08]),
         };
         let light = if fires.warms(animal.pos, clock.minutes()) {
             1.0
@@ -466,6 +568,7 @@ fn draw(
             Species::Reindeer => "reindeer",
             Species::Wolf => "wolf",
             Species::Raider => "enemy",
+            Species::Bear => "bear",
         };
         match art.get(name) {
             Some(image) => {
@@ -496,6 +599,7 @@ mod tests {
         let animals = Animals {
             all: vec![Animal::new(species, GridPos { x, y: 5 })],
             rng: 1,
+            ..default()
         };
         (grid, animals)
     }
@@ -530,6 +634,41 @@ mod tests {
             animals.turn(&grid, &[PLAYER], PLAYER);
         }
         assert!(distance_squared(animals.all[0].pos, PLAYER) > 16);
+    }
+
+    #[test]
+    fn a_bear_ignores_guards_and_takes_six_hits() {
+        let (grid, mut animals) = with(Species::Bear, 7);
+        assert_eq!(animals.turn(&grid, &[PLAYER], PLAYER), 25);
+        let at = animals.all[0].pos;
+        for hit in 1..=6 {
+            assert_eq!(animals.hit(at), Some((Species::Bear, hit == 6)));
+        }
+    }
+
+    #[test]
+    fn a_visiting_bear_breaks_a_fence_and_robs_the_chest() {
+        let mut grid = Grid::filled(30, 30, Tile::PLAIN);
+        let chest = GridPos { x: 15, y: 5 };
+        let fence = GridPos { x: 16, y: 5 };
+        for (pos, obstacle) in [(chest, Obstacle::Chest), (fence, Obstacle::Fence)] {
+            grid.set(
+                pos,
+                Tile {
+                    obstacle: Some(obstacle),
+                    ..Tile::PLAIN
+                },
+            );
+        }
+        let mut animals = Animals::default();
+        animals.add_visiting_bear(GridPos { x: 18, y: 5 }, chest);
+        animals.turn(&grid, &[], PLAYER);
+        animals.turn(&grid, &[], PLAYER);
+        assert_eq!(animals.take_broken(), vec![fence]);
+        grid.set(fence, Tile::PLAIN);
+        animals.turn(&grid, &[], PLAYER);
+        assert_eq!(animals.take_thefts(), 1);
+        assert!(animals.all.is_empty());
     }
 
     #[test]

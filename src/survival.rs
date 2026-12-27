@@ -154,6 +154,14 @@ impl Needs {
         self.death.is_some()
     }
 
+    /// Daño de un ataque.
+    pub fn hurt(&mut self, points: u32) {
+        self.health = self.health.saturating_sub(points * POINT);
+        if self.health == 0 {
+            self.death = Some(Cause::Attack);
+        }
+    }
+
     /// Recupera puntos de hambre.
     pub fn eat(&mut self, points: u32) {
         self.hunger = (self.hunger + points * POINT).min(FULL);
@@ -280,13 +288,16 @@ pub enum Mode {
     /// Menú principal.
     Menu,
     ChoosingSleep,
-    Crafting,
+    /// Lista de recetas, en la página indicada.
+    Crafting(u8),
     /// Lista de comidas que se cocinan.
     Cooking,
     /// Contenido del cofre.
     Chest,
     /// Resumen de la comida.
     Meal,
+    /// Con la caña en un agujero del hielo.
+    Fishing,
     /// Panel de la choza situada en esa casilla.
     Camp(GridPos),
     Dead(Cause),
@@ -322,7 +333,7 @@ impl Plugin for SurvivalPlugin {
 fn apply_time(
     mut spent: MessageReader<TimeSpent>,
     clock: Res<GameClock>,
-    grid: Res<Grid>,
+    mut grid: ResMut<Grid>,
     fires: Res<Fires>,
     inventory: Res<Inventory>,
     mut animals: ResMut<Animals>,
@@ -338,12 +349,12 @@ fn apply_time(
     for &TimeSpent(minutes) in spent.read() {
         needs.pass(at, minutes, |minute| {
             let harm = animals.turn(&grid, &camp.guarded(&fires, minute), pos);
-            camp.turn(minute, &grid, &fires, &mut animals, pos);
+            camp.turn(minute, &mut grid, &fires, &mut animals, pos);
             (exposure(&grid, &fires, inventory.coat, pos, minute), harm)
         });
         at.advance(minutes);
     }
-    if let (Mode::Playing, Some(cause)) = (*mode, needs.death) {
+    if let (Mode::Playing | Mode::Fishing, Some(cause)) = (*mode, needs.death) {
         *mode = Mode::Dead(cause);
     }
 }
@@ -351,7 +362,7 @@ fn apply_time(
 #[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
 fn sleep(
     mut actions: MessageReader<MenuAction>,
-    grid: Res<Grid>,
+    mut grid: ResMut<Grid>,
     fires: Res<Fires>,
     inventory: Res<Inventory>,
     mut animals: ResMut<Animals>,
@@ -380,13 +391,13 @@ fn sleep(
             (Mode::ChoosingSleep, MenuAction::Sleep | MenuAction::Cancel) => {
                 *mode = Mode::Playing;
             }
-            (Mode::ChoosingSleep, MenuAction::Number(hours)) => {
+            (Mode::ChoosingSleep, MenuAction::Number(hours @ 1..=MAX_SLEEP_HOURS)) => {
                 let Ok(&pos) = players.single() else {
                     continue;
                 };
                 let rest = needs.sleep(&mut clock, hours, |minute| {
                     let harm = animals.turn(&grid, &camp.guarded(&fires, minute), pos);
-                    camp.turn(minute, &grid, &fires, &mut animals, pos);
+                    camp.turn(minute, &mut grid, &fires, &mut animals, pos);
                     (exposure(&grid, &fires, inventory.coat, pos, minute), harm)
                 });
                 *mode = needs.death.map_or(Mode::Playing, Mode::Dead);

@@ -8,6 +8,7 @@ use crate::survival::Mode;
 
 /// Los pesos se guardan en medias unidades para evitar decimales.
 const CAPACITY: u32 = 100;
+const BACKPACK_CAPACITY: u32 = 160;
 const MAX_STACK: u32 = 99;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -21,10 +22,25 @@ pub enum Item {
     Arrow,
     CookedMeat,
     BerryBowl,
+    Fish,
+    CookedFish,
+}
+
+/// Una cantidad por cada `Item`.
+pub type Counts = [u32; Item::ALL.len()];
+
+/// Lee las cantidades de una partida, aunque se guardara con menos objetos.
+pub fn counts<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Counts, D::Error> {
+    let saved: Vec<u32> = serde::Deserialize::deserialize(deserializer)?;
+    let mut counts = Counts::default();
+    for (slot, value) in counts.iter_mut().zip(saved) {
+        *slot = value;
+    }
+    Ok(counts)
 }
 
 impl Item {
-    pub const ALL: [Item; 9] = [
+    pub const ALL: [Item; 11] = [
         Item::Wood,
         Item::Stone,
         Item::Berries,
@@ -34,10 +50,19 @@ impl Item {
         Item::Arrow,
         Item::CookedMeat,
         Item::BerryBowl,
+        Item::Fish,
+        Item::CookedFish,
     ];
 
     /// Lo que se puede comer.
-    pub const FOOD: [Item; 4] = [Item::Meat, Item::Berries, Item::CookedMeat, Item::BerryBowl];
+    pub const FOOD: [Item; 6] = [
+        Item::Meat,
+        Item::Berries,
+        Item::CookedMeat,
+        Item::BerryBowl,
+        Item::Fish,
+        Item::CookedFish,
+    ];
 
     /// Puntos de hambre que recupera.
     pub fn food(self) -> u32 {
@@ -46,6 +71,8 @@ impl Item {
             Item::Meat => 15,
             Item::CookedMeat => 30,
             Item::BerryBowl => 35,
+            Item::Fish => 10,
+            Item::CookedFish => 25,
             _ => 0,
         }
     }
@@ -55,7 +82,12 @@ impl Item {
             Item::Wood => 4,
             Item::Stone => 6,
             Item::Berries => 1,
-            Item::Coal | Item::Meat | Item::Hide | Item::CookedMeat => 2,
+            Item::Coal
+            | Item::Meat
+            | Item::Hide
+            | Item::CookedMeat
+            | Item::Fish
+            | Item::CookedFish => 2,
             Item::BerryBowl => 5,
             Item::Arrow => 1,
         }
@@ -72,18 +104,25 @@ impl Item {
             Item::Arrow => tr("flechas", "arrows"),
             Item::CookedMeat => tr("carne asada", "roast meat"),
             Item::BerryBowl => tr("bowl de bayas", "berry bowl"),
+            Item::Fish => tr("pez", "fish"),
+            Item::CookedFish => tr("pescado asado", "roast fish"),
         }
     }
 }
 
 #[derive(Resource, Default, serde::Serialize, serde::Deserialize, Clone)]
 pub struct Inventory {
-    counts: [u32; Item::ALL.len()],
+    #[serde(deserialize_with = "counts")]
+    counts: Counts,
     /// Las herramientas no pesan ni se rompen.
     pub axe: bool,
     pub pickaxe: bool,
     pub bow: bool,
     pub coat: bool,
+    #[serde(default)]
+    pub rod: bool,
+    #[serde(default)]
+    pub backpack: bool,
 }
 
 impl Inventory {
@@ -98,9 +137,17 @@ impl Inventory {
             .sum()
     }
 
+    fn capacity(&self) -> u32 {
+        if self.backpack {
+            BACKPACK_CAPACITY
+        } else {
+            CAPACITY
+        }
+    }
+
     /// Añade lo que quepa y devuelve cuántas unidades entraron.
     pub fn add(&mut self, item: Item, quantity: u32) -> u32 {
-        let free = CAPACITY - self.half_weight();
+        let free = self.capacity().saturating_sub(self.half_weight());
         let added = quantity.min(free / item.half_weight());
         self.counts[item as usize] += added;
         added
@@ -140,6 +187,12 @@ impl Inventory {
         if self.bow {
             lines.push(tr("arco", "bow").to_string());
         }
+        if self.rod {
+            lines.push(tr("caña de pescar", "fishing rod").to_string());
+        }
+        if self.backpack {
+            lines.push(tr("mochila", "backpack").to_string());
+        }
         if self.coat {
             lines.push(tr("abrigo (puesto)", "coat (worn)").to_string());
         }
@@ -151,7 +204,7 @@ impl Inventory {
             "{} {} / {}",
             tr("Peso", "Weight"),
             self.half_weight() as f32 / 2.0,
-            CAPACITY / 2
+            self.capacity() / 2
         ));
         lines.join("\n")
     }

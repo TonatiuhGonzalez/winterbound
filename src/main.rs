@@ -4,6 +4,7 @@ mod camera;
 mod camp;
 mod clock;
 mod crafting;
+mod fishing;
 mod fog;
 mod gathering;
 mod grid;
@@ -52,6 +53,7 @@ fn main() {
             sound::SoundPlugin,
             session::SessionPlugin,
             crafting::CraftingPlugin,
+            fishing::FishingPlugin,
             animals::AnimalsPlugin,
             animals::AnimalViewPlugin,
             camp::CampPlugin,

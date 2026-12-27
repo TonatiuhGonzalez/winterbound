@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use crate::art::Art;
 use crate::camera::pixel_scale;
+use crate::camp::Camp;
 use crate::clock::GameClock;
 use crate::crafting::Fires;
 use crate::fog::{reveal_around_player, Explored};
@@ -35,6 +36,10 @@ fn obstacle_name(obstacle: Obstacle) -> &'static str {
         Obstacle::EnemyHut => "enemy_hut",
         Obstacle::EnemyStore => "enemy_store",
         Obstacle::Chest => "chest",
+        Obstacle::IceHole => "ice_hole",
+        Obstacle::Fence => "fence",
+        Obstacle::WatchPost => "watch_post",
+        Obstacle::Trap => "trap",
     }
 }
 
@@ -70,6 +75,10 @@ fn tile_color(tile: Tile) -> Color {
         (Some(Obstacle::Bush), _) => Color::srgb(0.55, 0.22, 0.45),
         (Some(Obstacle::Campfire), _) => Color::srgb(1.0, 0.55, 0.05),
         (Some(Obstacle::Chest), _) => Color::srgb(0.75, 0.60, 0.35),
+        (Some(Obstacle::IceHole), _) => Color::srgb(0.08, 0.20, 0.42),
+        (Some(Obstacle::Fence), _) => Color::srgb(0.62, 0.45, 0.25),
+        (Some(Obstacle::WatchPost), _) => Color::srgb(0.20, 0.55, 0.55),
+        (Some(Obstacle::Trap), _) => Color::srgb(0.50, 0.50, 0.20),
         (Some(Obstacle::Shelter), _) => Color::srgb(0.45, 0.30, 0.18),
         (Some(Obstacle::Person), _) => Color::srgb(0.15, 0.45, 0.90),
         (Some(Obstacle::EnemyHut), _) => Color::srgb(0.32, 0.08, 0.08),
@@ -217,6 +226,7 @@ fn draw_visible_tiles(
     explored: Res<Explored>,
     clock: Res<GameClock>,
     fires: Res<Fires>,
+    camp: Res<Camp>,
     art: Res<Art>,
     players: Query<&GridPos, With<Player>>,
     mut views: Query<(
@@ -282,9 +292,12 @@ fn draw_visible_tiles(
             };
             let unlit =
                 tile.obstacle == Some(Obstacle::Campfire) && !fires.lit(pos, clock.minutes());
+            let full = tile.obstacle == Some(Obstacle::Trap) && camp.trap_full(pos);
             let picture = tile.obstacle.and_then(|o| {
                 art.get(if unlit {
                     "campfire_off"
+                } else if full {
+                    "trap_full"
                 } else {
                     obstacle_name(o)
                 })
@@ -297,6 +310,8 @@ fn draw_visible_tiles(
             });
             let flat = if unlit && picture.is_none() {
                 UNLIT_FIRE
+            } else if full && picture.is_none() {
+                Color::srgb(0.85, 0.80, 0.15)
             } else {
                 flat
             };

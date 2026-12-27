@@ -9,7 +9,7 @@ use crate::crafting::{Fires, WARMTH_RADIUS};
 use crate::gathering::{Feedback, GatheringSystems};
 use crate::grid::{Biome, Direction, Grid, GridPos, Obstacle, Tile};
 use crate::input::{GatherAction, MenuAction, RestartAction};
-use crate::inventory::{Inventory, InventoryOpen, Item};
+use crate::inventory::{counts, Counts, Inventory, InventoryOpen, Item};
 use crate::movement::{Facing, MovementSystems, Player};
 use crate::sound::Sfx;
 use crate::survival::{degrees, Exposure, Mode, Needs, SurvivalSystems, STEP_MINUTES};
@@ -34,6 +34,16 @@ const LIGHT_WOOD: u32 = 5;
 const LIGHT_COAL: u32 = 2;
 /// Antes de este día no hay asaltos.
 const FIRST_RAID_DAY: u32 = 4;
+/// Flechas que lanza cada puesto de vigilancia en un asalto.
+const ARROWS_PER_POST: u32 = 2;
+/// Salud que pierde quien sale a defender.
+const DEFENCE_HARM: u32 = 30;
+const BEAR_MINUTE: u32 = 22 * 60;
+const BEAR_CHANCE: u64 = 10;
+/// Comida que se lleva un oso.
+const BEAR_LOOT: u32 = 5;
+const TRAP_MINUTES: u32 = 6 * 60;
+const TRAP_CHANCE: u64 = 4;
 
 /// Trabajan de 06:00 a 21:00.
 const WORK_START: u32 = 6 * 60;
@@ -89,15 +99,29 @@ struct Village {
     loot: Vec<(Item, u32)>,
 }
 
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct Trap {
+    pos: GridPos,
+    full: bool,
+    /// Cuándo se vuelve a probar suerte.
+    next: u32,
+}
+
 #[derive(Resource, Default, serde::Serialize, serde::Deserialize, Clone)]
 pub struct Camp {
     shelters: Vec<GridPos>,
     residents: Vec<Resident>,
     chests: Vec<GridPos>,
+    #[serde(default)]
+    posts: Vec<GridPos>,
+    #[serde(default)]
+    traps: Vec<Trap>,
     /// Contenido que comparten los cofres, en el orden de `Item::ALL`.
-    store: [u32; Item::ALL.len()],
+    #[serde(deserialize_with = "counts")]
+    store: Counts,
     /// Lo producido por los aldeanos desde la última comida.
-    produced: [u32; Item::ALL.len()],
+    #[serde(deserialize_with = "counts")]
+    produced: Counts,
     /// Noche de la última comida.
     last_meal: Option<u32>,
     villages: Vec<Village>,
@@ -155,6 +179,21 @@ fn listing(counts: &[u32; Item::ALL.len()]) -> String {
     } else {
         parts.join(", ")
     }
+}
+
+/// Casilla libre a 5 de distancia, para quien llega de fuera.
+fn free_spot(grid: &Grid, animals: &Animals, around: GridPos, player: GridPos) -> Option<GridPos> {
+    (-5..=5)
+        .flat_map(|d| [(d, 5), (d, -5), (5, d), (-5, d)])
+        .map(|(dx, dy)| GridPos {
+            x: around.x + dx,
+            y: around.y + dy,
+        })
+        .find(|&pos| {
+            grid.tile(pos).is_some_and(|t| t.obstacle.is_none())
+                && pos != player
+                && !animals.occupies(pos)
+        })
 }
 
 /// Texto del resumen de la última comida.
@@ -250,6 +289,91 @@ impl Camp {
 
     pub fn add_chest(&mut self, pos: GridPos) {
         self.chests.push(pos);
+    }
+
+    pub fn add_post(&mut self, pos: GridPos) {
+        self.posts.push(pos);
+    }
+
+    pub fn add_trap(&mut self, pos: GridPos, now: u32) {
+        self.traps.push(Trap {
+            pos,
+            full: false,
+            next: now + TRAP_MINUTES,
+        });
+    }
+
+    pub fn trap_full(&self, pos: GridPos) -> bool {
+        self.traps.iter().any(|t| t.pos == pos && t.full)
+    }
+
+    /// Recoge la presa de la trampa, que queda lista otra vez.
+    fn empty_trap(&mut self, pos: GridPos, now: u32, inventory: &mut Inventory) -> String {
+        let Some(trap) = self.traps.iter_mut().find(|t| t.pos == pos && t.full) else {
+            return tr("La trampa está vacía", "The trap is empty").into();
+        };
+        let got: Vec<String> = [Item::Meat, Item::Hide]
+            .into_iter()
+            .filter(|&item| inventory.add(item, 1) == 1)
+            .map(|item| format!("+1 {}", item.name()))
+            .collect();
+        if got.is_empty() {
+            return tr("Inventario lleno", "Inventory full").into();
+        }
+        trap.full = false;
+        trap.next = now + TRAP_MINUTES;
+        got.join(", ")
+    }
+
+    fn check_traps(&mut self, minute: u32) {
+        for i in 0..self.traps.len() {
+            if !self.traps[i].full && minute >= self.traps[i].next {
+                let caught = self.roll().is_multiple_of(TRAP_CHANCE);
+                self.traps[i].full = caught;
+                self.traps[i].next = minute + TRAP_MINUTES;
+            }
+        }
+    }
+
+    fn rob_food(&mut self) {
+        let mut left = BEAR_LOOT;
+        for item in Item::FOOD {
+            let taken = self.store[item as usize].min(left);
+            self.store[item as usize] -= taken;
+            left -= taken;
+        }
+        if left < BEAR_LOOT {
+            self.news
+                .push(tr("Un oso robó comida", "A bear stole food").into());
+            self.alarm = true;
+        }
+    }
+
+    /// Un oso visita el cofre; si el jugador no está, roba sin que se le vea.
+    fn bear_visit(&mut self, grid: &mut Grid, animals: &mut Animals, player: GridPos) {
+        let Some(&chest) = self.chests.first() else {
+            return;
+        };
+        if distance_squared(player, chest) <= PRESENT * PRESENT {
+            if let Some(pos) = free_spot(grid, animals, chest, player) {
+                animals.add_visiting_bear(pos, chest);
+                self.news
+                    .push(tr("¡Un oso se acerca!", "A bear is coming!").into());
+                self.alarm = true;
+            }
+            return;
+        }
+        let fence = (-PRESENT..=PRESENT)
+            .flat_map(|dy| (-PRESENT..=PRESENT).map(move |dx| (dx, dy)))
+            .map(|(dx, dy)| GridPos {
+                x: chest.x + dx,
+                y: chest.y + dy,
+            })
+            .find(|&p| grid.tile(p).and_then(|t| t.obstacle) == Some(Obstacle::Fence));
+        if let Some(fence) = fence {
+            put(grid, fence, None);
+        }
+        self.rob_food();
     }
 
     /// Fogatas que de noche alejan a los lobos: las que tienen un aldeano
@@ -348,7 +472,7 @@ impl Camp {
     pub fn turn(
         &mut self,
         minute: u32,
-        grid: &Grid,
+        grid: &mut Grid,
         fires: &Fires,
         animals: &mut Animals,
         player: GridPos,
@@ -411,21 +535,59 @@ impl Camp {
         {
             self.raid(grid, animals, player);
         }
+        if time == BEAR_MINUTE
+            && minute / (24 * 60) + 1 >= FIRST_RAID_DAY
+            && !self.chests.is_empty()
+            && self.roll().is_multiple_of(BEAR_CHANCE)
+        {
+            self.bear_visit(grid, animals, player);
+        }
+        self.check_traps(minute);
+        for fence in animals.take_broken() {
+            put(grid, fence, None);
+            self.news
+                .push(tr("Un oso rompió la valla", "A bear broke the fence").into());
+        }
+        for _ in 0..animals.take_thefts() {
+            self.rob_food();
+        }
+    }
+
+    /// Cuántos enemigos quedan tras los vigilantes, los puestos y los aldeanos.
+    fn defend(&mut self) -> usize {
+        let guards = self.guards();
+        let mut left = RAIDERS.saturating_sub(guards);
+        let posts = self.posts.len().min(guards) as u32;
+        if left == 0 || posts == 0 {
+            return left;
+        }
+        let arrows = &mut self.store[Item::Arrow as usize];
+        let shot = (posts * ARROWS_PER_POST).min(*arrows).min(left as u32);
+        *arrows -= shot;
+        left -= shot as usize;
+        if shot > 0 {
+            self.news.push(format!(
+                "{}: {shot}",
+                tr("Flechas desde el puesto", "Arrows from the watch post")
+            ));
+        }
+        // El puesto da la voz y salen a defender.
+        for i in 0..self.residents.len() {
+            if left == 0 {
+                break;
+            }
+            if self.residents[i].task == Task::Guard {
+                continue;
+            }
+            self.residents[i].needs.hurt(DEFENCE_HARM);
+            if self.roll().is_multiple_of(2) {
+                left -= 1;
+            }
+        }
+        left
     }
 
     fn raid(&mut self, grid: &Grid, animals: &mut Animals, player: GridPos) {
-        let guards = self.guards();
-        let left = RAIDERS.saturating_sub(guards);
-        if left == 0 {
-            self.news.push(
-                tr(
-                    "Tus vigilantes rechazaron un asalto",
-                    "Your guards repelled a raid",
-                )
-                .into(),
-            );
-            return;
-        }
         let target = self
             .residents
             .first()
@@ -434,22 +596,20 @@ impl Camp {
         let Some(target) = target else {
             return;
         };
+        let left = self.defend();
+        if left == 0 {
+            self.news
+                .push(tr("Rechazan un asalto", "A raid was repelled").into());
+            return;
+        }
         if distance_squared(player, target) <= PRESENT * PRESENT {
-            let spots = (-5..=5)
-                .flat_map(|d| [(d, 5), (d, -5), (5, d), (-5, d)])
-                .map(|(dx, dy)| GridPos {
-                    x: target.x + dx,
-                    y: target.y + dy,
-                });
             let mut spawned = 0;
-            for pos in spots {
-                let free = grid.tile(pos).is_some_and(|t| t.obstacle.is_none())
-                    && pos != player
-                    && !animals.occupies(pos);
-                if spawned < left && free {
-                    animals.add_raider(pos, target, true);
-                    spawned += 1;
-                }
+            while spawned < left {
+                let Some(pos) = free_spot(grid, animals, target, player) else {
+                    break;
+                };
+                animals.add_raider(pos, target, true);
+                spawned += 1;
             }
             self.news
                 .push(tr("¡Asaltan tu choza!", "Your shelter is under attack!").into());
@@ -515,7 +675,7 @@ impl Camp {
 
     /// Guarda en el cofre o saca de él.
     fn transfer(&mut self, number: u32, inventory: &mut Inventory) {
-        const MATERIALS: [Item; 4] = [Item::Wood, Item::Stone, Item::Hide, Item::Coal];
+        const MATERIALS: [Item; 5] = [Item::Wood, Item::Stone, Item::Hide, Item::Coal, Item::Arrow];
         let items: &[Item] = match number {
             1 | 3 => &Item::FOOD,
             2 | 4 => &MATERIALS,
@@ -721,6 +881,10 @@ fn interact(
     let now = clock.minutes();
     match obstacle_at(target) {
         Some(Obstacle::Chest) => *mode = Mode::Chest,
+        Some(Obstacle::Trap) => {
+            let message = camp.empty_trap(target, now, &mut inventory);
+            feedback.write(Feedback(message));
+        }
         Some(Obstacle::Campfire) if !fires.lit(target, now) => {
             let fuel = [(Item::Coal, LIGHT_COAL), (Item::Wood, LIGHT_WOOD)]
                 .into_iter()
@@ -820,10 +984,10 @@ mod tests {
     }
 
     fn run(camp: &mut Camp, from: u32, minutes: u32) {
-        let grid = Grid::filled(30, 30, Tile::PLAIN);
+        let mut grid = Grid::filled(30, 30, Tile::PLAIN);
         let mut animals = Animals::default();
         for minute in (from..from + minutes).step_by(STEP_MINUTES as usize) {
-            camp.turn(minute, &grid, &Fires::default(), &mut animals, HOME);
+            camp.turn(minute, &mut grid, &Fires::default(), &mut animals, HOME);
         }
     }
 
@@ -936,6 +1100,65 @@ mod tests {
         camp.store[Item::Wood as usize] = 10;
         camp.raid(&grid, &mut Animals::default(), far);
         assert_eq!(camp.store[Item::Wood as usize], 10);
+    }
+
+    #[test]
+    fn a_watch_post_shoots_the_arrows_it_has_and_calls_the_rest() {
+        let mut camp = camp_with(Task::Guard);
+        camp.add_post(HOME);
+        camp.store[Item::Arrow as usize] = 5;
+        assert_eq!(camp.defend(), 0);
+        assert_eq!(camp.store[Item::Arrow as usize], 3);
+        // Sin flechas, salen los aldeanos y se llevan el golpe.
+        let mut inventory = Inventory::default();
+        inventory.add(Item::Meat, 2);
+        camp.recruit(&mut inventory).unwrap();
+        camp.store[Item::Arrow as usize] = 0;
+        assert!(camp.defend() >= 1);
+        assert_eq!(camp.residents[1].needs.health(), 70);
+    }
+
+    #[test]
+    fn a_bear_steals_food_and_breaks_a_fence_while_away() {
+        let mut grid = Grid::filled(60, 60, Tile::PLAIN);
+        let fence = GridPos { x: 6, y: 5 };
+        grid.set(
+            fence,
+            Tile {
+                obstacle: Some(Obstacle::Fence),
+                ..Tile::PLAIN
+            },
+        );
+        let mut camp = camp_with(Task::Rest);
+        camp.add_chest(HOME);
+        camp.store[Item::Meat as usize] = 3;
+        camp.store[Item::Berries as usize] = 4;
+        camp.store[Item::Wood as usize] = 9;
+        let far = GridPos { x: 50, y: 50 };
+        camp.bear_visit(&mut grid, &mut Animals::default(), far);
+        assert_eq!(camp.store[Item::Meat as usize], 0);
+        assert_eq!(camp.store[Item::Berries as usize], 2);
+        assert_eq!(camp.store[Item::Wood as usize], 9);
+        assert_eq!(grid.tile(fence).unwrap().obstacle, None);
+    }
+
+    #[test]
+    fn a_trap_catches_now_and_then_and_is_emptied_by_hand() {
+        let mut camp = Camp {
+            rng: 1,
+            ..default()
+        };
+        camp.add_trap(HOME, 0);
+        let mut minute = 0;
+        while !camp.trap_full(HOME) {
+            minute += TRAP_MINUTES;
+            camp.check_traps(minute);
+        }
+        let mut inventory = Inventory::default();
+        camp.empty_trap(HOME, minute, &mut inventory);
+        assert_eq!(inventory.count(Item::Meat), 1);
+        assert_eq!(inventory.count(Item::Hide), 1);
+        assert!(!camp.trap_full(HOME));
     }
 
     #[test]

@@ -539,24 +539,27 @@ contradiga más arriba):
 - Asaltos: no hay ninguno los días 1 a 3. Las aldeas enemigas existen desde
   el principio.
 
-Pesca (CONFIRMADO, por implementar):
+Pesca (CONFIRMADO):
 - Con el pico se abre el agua congelada (2 golpes); el agujero se ve azul
   oscuro, no se puede pisar y se vuelve a congelar a las 24 horas.
 - Caña de pescar: 4 madera, no se rompe. Cada intento dura 5 minutos con
   25% de pescar; E pesca y Esc cancela. Los peces no se ven en el mapa.
 
-Estructuras, objetos y animales nuevos (CONFIRMADO, por implementar):
+Estructuras, objetos y animales nuevos (CONFIRMADO):
 - Valla: 3 madera; bloquea a animales y enemigos, el jugador puede
   cruzarla. Un oso puede romper una casilla de valla.
-- Puesto de vigilancia: 15 madera; lanza flechas a los asaltantes y avisa a
-  los aldeanos para que salgan a defender. Detalles POR DEFINIR.
+- Puesto de vigilancia: 15 madera. Con un vigilante, lanza flechas del cofre
+  a los asaltantes (una por enemigo, hasta 2 por asalto) y avisa a los
+  demás aldeanos: cada uno tiene 50% de eliminar a un asaltante y pierde 30
+  de salud.
 - Mochila: 6 pieles; la capacidad sube de 50 a 80.
 - Trampas: 4 madera; se dejan en el suelo, cada 6 horas hay 25% de atrapar
   una liebre y se recogen con E.
 - Osos: en bosque, muy escasos; atacan si ven al jugador a 3 casillas, 25 de
-  daño, aguantan 6 golpes, dan 6 de carne y 4 pieles. Pueden robar de la
-  aldea y no les ahuyentan el fuego ni el vigilante. Qué y cuánto roban POR
-  DEFINIR.
+  daño, aguantan 6 golpes, dan 6 de carne y 4 pieles. No les ahuyentan el
+  fuego ni el vigilante. Desde el día 4, cada noche hay 1 posibilidad en 10
+  de que uno visite la aldea: roba hasta 5 piezas de comida del cofre y
+  puede romper 1 casilla de valla.
 
 ============================================================ 12.
 CARACTERÍSTICAS NO CONFIRMADAS / DECISIONES PENDIENTES

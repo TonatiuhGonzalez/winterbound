@@ -535,5 +535,31 @@ cocinar, comer y el aviso de una comida por noche. Pendientes: que el
 usuario lo pruebe; tandas B y C; detalles de puesto de vigilancia y robo de
 los osos; probar en Windows.
 
+Fecha: 2026-12-26 Fase: Mejoras posteriores a Fase 9 (tanda B) Cambio de
+estado: sin cambio Resumen: Agujeros en el hielo, caña, pesca y pescado
+asado. Interpretaciones a revisar: picar gasta 5 minutos por golpe; la caña
+tarda 30 minutos y se fabrica con la tecla 0; con el inventario lleno el pez
+se escapa; las flechas vuelan sobre los agujeros. Las partidas de la tanda A
+siguen sirviendo. Resultado / evidencia: en macOS, `cargo test` (59
+pruebas) y `cargo clippy` correctos; agrietar, abrir, pescar, cancelar y la
+receta comprobados en Chrome. Pendientes: que el usuario lo pruebe; tanda C
+(incluye paginar el menú de fabricación, que ya está lleno); probar en
+Windows.
+
+Fecha: 2026-12-27 Fase: Mejoras posteriores a Fase 9 (tanda C) Cambio de
+estado: sin cambio Resumen: Valla, puesto de vigilancia, mochila, trampas y
+osos; menú de fabricación en dos páginas (0 cambia de página).
+Interpretaciones a revisar: valla 15 min, trampa 30, puesto y mochila 1 h;
+la trampa no se retira del suelo y con E se recoge la presa; los vigilantes
+siguen eliminando un asaltante cada uno además del puesto; cada aldeano que
+sale a defender pierde 30 de salud acierte o no; la visita del oso es a las
+22:00; la choza protege de los osos; las flechas se guardan en el cofre con
+los materiales y vuelan sobre las vallas. Las partidas de las tandas A y B
+siguen sirviendo, pero sus mapas no tienen osos sueltos (sí visitas).
+Resultado / evidencia: en macOS, `cargo test` (64 pruebas) y `cargo clippy`
+correctos; en Chrome se comprobaron las dos páginas del menú, la trampa, la
+mochila y cruzar la valla. Pendientes: osos y asaltos con puesto solo
+comprobados con pruebas; que el usuario lo pruebe; probar en Windows.
+
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

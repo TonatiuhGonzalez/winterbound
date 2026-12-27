@@ -58,6 +58,12 @@ pub enum Obstacle {
     EnemyHut,
     EnemyStore,
     Chest,
+    /// Agujero en el agua helada.
+    IceHole,
+    /// El jugador la cruza; animales y enemigos no.
+    Fence,
+    WatchPost,
+    Trap,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,7 +79,10 @@ impl Tile {
     };
 
     pub fn is_walkable(self) -> bool {
-        matches!(self.obstacle, None | Some(Obstacle::Shelter))
+        matches!(
+            self.obstacle,
+            None | Some(Obstacle::Shelter | Obstacle::Fence)
+        )
     }
 }
 

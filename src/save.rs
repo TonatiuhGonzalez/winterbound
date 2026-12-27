@@ -8,6 +8,7 @@ use crate::animals::Animals;
 use crate::camp::Camp;
 use crate::clock::GameClock;
 use crate::crafting::Fires;
+use crate::fishing::Holes;
 use crate::fog::Explored;
 use crate::gathering::Damage;
 use crate::grid::{Direction, Grid, GridPos, Obstacle, Tile};
@@ -34,6 +35,8 @@ pub struct Save {
     animals: Animals,
     camp: Camp,
     fires: Fires,
+    #[serde(default)]
+    holes: Holes,
 }
 
 /// `None` si el texto está dañado o es de otra versión.
@@ -60,6 +63,7 @@ pub fn snapshot(world: &mut World, seed: u64) -> Option<Save> {
         animals: world.resource::<Animals>().clone(),
         camp: world.resource::<Camp>().clone(),
         fires: world.resource::<Fires>().clone(),
+        holes: world.resource::<Holes>().clone(),
     })
 }
 
@@ -74,6 +78,7 @@ pub fn start(world_: &mut World, seed: u64, save: Option<Save>) {
     let mut damage = Damage::default();
     let mut explored = Explored::default();
     let mut fires = Fires::default();
+    let mut holes = Holes::default();
     if let Some(save) = save {
         for (at, obstacle) in save.tiles {
             if let Some(tile) = grid.tile(at) {
@@ -90,6 +95,7 @@ pub fn start(world_: &mut World, seed: u64, save: Option<Save>) {
         animals = save.animals;
         camp = save.camp;
         fires = save.fires;
+        holes = save.holes;
     }
 
     let mode = needs.death().map_or(Mode::Playing, Mode::Dead);
@@ -105,6 +111,7 @@ pub fn start(world_: &mut World, seed: u64, save: Option<Save>) {
     world_.insert_resource(damage);
     world_.insert_resource(explored);
     world_.insert_resource(fires);
+    world_.insert_resource(holes);
 
     let mut players = world_
         .query_filtered::<(Entity, &mut GridPos, &mut Facing, &mut Transform), With<Player>>();
@@ -165,6 +172,24 @@ mod tests {
         assert_eq!(world.resource::<Needs>().lived(), 5);
         let again = serde_json::to_string(&snapshot(world, 7).unwrap()).unwrap();
         assert_eq!(text.len(), again.len());
+    }
+
+    #[test]
+    fn a_save_with_fewer_items_is_still_read() {
+        let mut app = app();
+        start(app.world_mut(), 7, None);
+        app.world_mut()
+            .resource_mut::<Inventory>()
+            .add(Item::Wood, 4);
+        let save = snapshot(app.world_mut(), 7).unwrap();
+        let mut value = serde_json::to_value(&save).unwrap();
+        value["inventory"]["counts"]
+            .as_array_mut()
+            .unwrap()
+            .truncate(9);
+        value.as_object_mut().unwrap().remove("holes");
+        let old = parse(&value.to_string()).unwrap();
+        assert_eq!(old.inventory.count(Item::Wood), 4);
     }
 
     #[test]

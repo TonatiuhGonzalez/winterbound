@@ -29,26 +29,39 @@ pub enum Recipe {
     Bow,
     Arrows,
     Coat,
+    Rod,
+    Fence,
+    WatchPost,
+    Backpack,
+    Trap,
     CookedMeat,
     BerryBowl,
+    CookedFish,
 }
 
 impl Recipe {
-    /// En el orden del menú: la primera es la tecla 1.
-    pub const ALL: [Recipe; 9] = [
+    /// Las dos páginas del menú, en orden: la primera es la tecla 1.
+    pub const BUILDINGS: [Recipe; 6] = [
         Recipe::Campfire,
         Recipe::Chest,
         Recipe::Shelter,
+        Recipe::Fence,
+        Recipe::WatchPost,
+        Recipe::Trap,
+    ];
+    pub const OBJECTS: [Recipe; 8] = [
         Recipe::Coal,
         Recipe::Axe,
         Recipe::Pickaxe,
         Recipe::Bow,
         Recipe::Arrows,
         Recipe::Coat,
+        Recipe::Rod,
+        Recipe::Backpack,
     ];
 
     /// Las que se hacen junto a una fogata encendida.
-    pub const COOKING: [Recipe; 2] = [Recipe::CookedMeat, Recipe::BerryBowl];
+    pub const COOKING: [Recipe; 3] = [Recipe::CookedMeat, Recipe::BerryBowl, Recipe::CookedFish];
 
     fn name(self) -> &'static str {
         match self {
@@ -63,6 +76,12 @@ impl Recipe {
             Recipe::Bow => tr("Arco", "Bow"),
             Recipe::Arrows => tr("Flechas x5", "Arrows x5"),
             Recipe::Coat => tr("Abrigo", "Coat"),
+            Recipe::Rod => tr("Caña de pescar", "Fishing rod"),
+            Recipe::Fence => tr("Valla", "Fence"),
+            Recipe::WatchPost => tr("Puesto de vigilancia", "Watch post"),
+            Recipe::Backpack => tr("Mochila", "Backpack"),
+            Recipe::Trap => tr("Trampa", "Trap"),
+            Recipe::CookedFish => tr("Pescado asado", "Roast fish"),
         }
     }
 
@@ -78,14 +97,26 @@ impl Recipe {
             Recipe::Bow => &[(Item::Wood, 5)],
             Recipe::Arrows => &[(Item::Wood, 2), (Item::Stone, 1)],
             Recipe::Coat => &[(Item::Hide, 4)],
+            Recipe::Rod => &[(Item::Wood, 4)],
+            Recipe::Fence => &[(Item::Wood, 3)],
+            Recipe::WatchPost => &[(Item::Wood, 15)],
+            Recipe::Backpack => &[(Item::Hide, 6)],
+            Recipe::Trap => &[(Item::Wood, 4)],
+            Recipe::CookedFish => &[(Item::Fish, 1)],
         }
     }
 
     fn minutes(self) -> u32 {
         match self {
             Recipe::Campfire => 5,
-            Recipe::Coal | Recipe::Axe | Recipe::Pickaxe | Recipe::Bow => 30,
-            Recipe::Arrows | Recipe::CookedMeat | Recipe::BerryBowl => 15,
+            Recipe::Coal | Recipe::Axe | Recipe::Pickaxe | Recipe::Bow | Recipe::Rod => 30,
+            Recipe::Arrows
+            | Recipe::CookedMeat
+            | Recipe::BerryBowl
+            | Recipe::CookedFish
+            | Recipe::Fence => 15,
+            Recipe::Trap => 30,
+            Recipe::WatchPost | Recipe::Backpack => 60,
             Recipe::Chest => 30,
             Recipe::Coat => 60,
             Recipe::Shelter => 2 * 60,
@@ -97,6 +128,9 @@ impl Recipe {
         match self {
             Recipe::Campfire => Some(Obstacle::Campfire),
             Recipe::Chest => Some(Obstacle::Chest),
+            Recipe::Fence => Some(Obstacle::Fence),
+            Recipe::WatchPost => Some(Obstacle::WatchPost),
+            Recipe::Trap => Some(Obstacle::Trap),
             Recipe::Shelter => Some(Obstacle::Shelter),
             _ => None,
         }
@@ -208,7 +242,9 @@ fn craft(
 ) {
     for &action in actions.read() {
         match (*mode, action) {
-            (Mode::Playing, MenuAction::Craft) if !open.0 => *mode = Mode::Crafting,
+            (Mode::Playing, MenuAction::Craft) if !open.0 => *mode = Mode::Crafting(0),
+            // La tecla 0 cambia de página.
+            (Mode::Crafting(page), MenuAction::Number(10)) => *mode = Mode::Crafting(1 - page),
             (Mode::Playing, MenuAction::Cook) if !open.0 => {
                 let by_fire = players
                     .single()
@@ -223,13 +259,13 @@ fn craft(
                     feedback.write(Feedback(message.into()));
                 }
             }
-            (Mode::Crafting, MenuAction::Craft | MenuAction::Cancel)
+            (Mode::Crafting(_), MenuAction::Craft | MenuAction::Cancel)
             | (Mode::Cooking, MenuAction::Cook | MenuAction::Cancel) => *mode = Mode::Playing,
-            (Mode::Crafting | Mode::Cooking, MenuAction::Number(number)) => {
-                let recipes: &[Recipe] = if *mode == Mode::Cooking {
-                    &Recipe::COOKING
-                } else {
-                    &Recipe::ALL
+            (Mode::Crafting(_) | Mode::Cooking, MenuAction::Number(number)) => {
+                let recipes: &[Recipe] = match *mode {
+                    Mode::Cooking => &Recipe::COOKING,
+                    Mode::Crafting(0) => &Recipe::BUILDINGS,
+                    _ => &Recipe::OBJECTS,
                 };
                 let Some(&recipe) = recipes.get(number as usize - 1) else {
                     continue;
@@ -242,7 +278,9 @@ fn craft(
                 let owned = (recipe == Recipe::Axe && inventory.axe)
                     || (recipe == Recipe::Pickaxe && inventory.pickaxe)
                     || (recipe == Recipe::Bow && inventory.bow)
-                    || (recipe == Recipe::Coat && inventory.coat);
+                    || (recipe == Recipe::Coat && inventory.coat)
+                    || (recipe == Recipe::Rod && inventory.rod)
+                    || (recipe == Recipe::Backpack && inventory.backpack);
                 let site = grid.tile(target).filter(|tile| {
                     tile.obstacle.is_none()
                         && tile.biome != Biome::FrozenWater
@@ -274,6 +312,11 @@ fn craft(
                     Recipe::Pickaxe => inventory.pickaxe = true,
                     Recipe::Bow => inventory.bow = true,
                     Recipe::Coat => inventory.coat = true,
+                    Recipe::Rod => inventory.rod = true,
+                    Recipe::Backpack => inventory.backpack = true,
+                    Recipe::CookedFish => {
+                        inventory.add(Item::CookedFish, 1);
+                    }
                     Recipe::CookedMeat => {
                         inventory.add(Item::CookedMeat, 1);
                     }
@@ -298,6 +341,12 @@ fn craft(
                     }
                     if structure == Obstacle::Chest {
                         camp.add_chest(target);
+                    }
+                    if structure == Obstacle::WatchPost {
+                        camp.add_post(target);
+                    }
+                    if structure == Obstacle::Trap {
+                        camp.add_trap(target, clock.minutes() + minutes);
                     }
                 }
                 time_spent.write(TimeSpent(minutes));
@@ -398,9 +447,12 @@ mod tests {
     #[test]
     fn wood_turns_into_coal_and_tools_are_made_once() {
         let mut app = app_with(&[(Item::Wood, 12), (Item::Stone, 6)]);
-        choose(&mut app, 4);
-        choose(&mut app, 5);
-        choose(&mut app, 5);
+        for number in [1, 2, 2] {
+            app.world_mut().write_message(MenuAction::Craft);
+            app.world_mut().write_message(MenuAction::Number(10));
+            app.world_mut().write_message(MenuAction::Number(number));
+            app.update();
+        }
         let inventory = app.world().resource::<Inventory>();
         assert_eq!(inventory.count(Item::Coal), 2);
         assert!(inventory.axe);

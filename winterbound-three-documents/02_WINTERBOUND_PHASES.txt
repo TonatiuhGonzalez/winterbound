@@ -206,8 +206,8 @@ plataformas aprobadas.
 - [x] Tanda A: fogata fija encendida/apagada con alcance 4, comida en la
   fogata, cofre, cocina de carne y bayas, hambre de aldeanos, sin asaltos
   los días 1 a 3.
-- [ ] Tanda B: hielo, caña, peces y pescado asado.
-- [ ] Tanda C: valla, puesto de vigilancia, mochila, trampas y osos.
+- [x] Tanda B: hielo, caña, peces y pescado asado.
+- [x] Tanda C: valla, puesto de vigilancia, mochila, trampas y osos.
 
 ============================================================ REGLA DE
 CIERRE DE FASE
