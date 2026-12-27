@@ -4,7 +4,6 @@ use bevy::input::InputSystems;
 use bevy::prelude::*;
 
 use crate::grid::Direction;
-use crate::inventory::Item;
 
 /// Intención de moverse una casilla, venga de teclado o (a futuro) táctil.
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,10 +14,6 @@ pub struct GatherAction;
 
 #[derive(Message, Clone, Copy, Debug)]
 pub struct ToggleInventory;
-
-/// Comer algo (con el inventario abierto).
-#[derive(Message, Clone, Copy, Debug)]
-pub struct EatAction(pub Item);
 
 /// Disparar el arco.
 #[derive(Message, Clone, Copy, Debug)]
@@ -33,6 +28,8 @@ pub enum MenuAction {
     Craft,
     /// Abrir o cerrar el panel de la choza.
     Camp,
+    /// Abrir o cerrar la lista de comidas que se cocinan.
+    Cook,
     /// Borrar una partida (en el menú).
     Delete,
     /// Cambiar de idioma (en el menú).
@@ -72,7 +69,6 @@ impl Plugin for InputPlugin {
         app.add_message::<MoveAction>()
             .add_message::<GatherAction>()
             .add_message::<ToggleInventory>()
-            .add_message::<EatAction>()
             .add_message::<ShootAction>()
             .add_message::<MenuAction>()
             .add_message::<RestartAction>()
@@ -103,16 +99,12 @@ fn read_keyboard(
 
 fn read_survival_keys(
     keys: Res<ButtonInput<KeyCode>>,
-    mut eats: MessageWriter<EatAction>,
     mut menus: MessageWriter<MenuAction>,
     mut restarts: MessageWriter<RestartAction>,
     mut shots: MessageWriter<ShootAction>,
 ) {
     if keys.just_pressed(KeyCode::KeyC) {
-        eats.write(EatAction(Item::Berries));
-    }
-    if keys.just_pressed(KeyCode::KeyV) {
-        eats.write(EatAction(Item::Meat));
+        menus.write(MenuAction::Cook);
     }
     if keys.just_pressed(KeyCode::KeyR) {
         shots.write(ShootAction);

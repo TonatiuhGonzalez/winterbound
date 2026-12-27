@@ -16,38 +16,46 @@ use crate::survival::Mode;
 /// Minutos que arde una fogata.
 const BURN_MINUTES: u32 = 12 * 60;
 /// Distancia en casillas a la que calienta.
-const WARMTH_RADIUS: i32 = 2;
+pub const WARMTH_RADIUS: i32 = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Recipe {
     Campfire,
-    CoalCampfire,
+    Chest,
+    Shelter,
     Coal,
     Axe,
     Pickaxe,
-    Shelter,
     Bow,
     Arrows,
     Coat,
+    CookedMeat,
+    BerryBowl,
 }
 
 impl Recipe {
     /// En el orden del menú: la primera es la tecla 1.
     pub const ALL: [Recipe; 9] = [
         Recipe::Campfire,
-        Recipe::CoalCampfire,
+        Recipe::Chest,
+        Recipe::Shelter,
         Recipe::Coal,
         Recipe::Axe,
         Recipe::Pickaxe,
-        Recipe::Shelter,
         Recipe::Bow,
         Recipe::Arrows,
         Recipe::Coat,
     ];
 
+    /// Las que se hacen junto a una fogata encendida.
+    pub const COOKING: [Recipe; 2] = [Recipe::CookedMeat, Recipe::BerryBowl];
+
     fn name(self) -> &'static str {
         match self {
-            Recipe::Campfire | Recipe::CoalCampfire => tr("Fogata", "Campfire"),
+            Recipe::Campfire => tr("Fogata", "Campfire"),
+            Recipe::Chest => tr("Cofre", "Chest"),
+            Recipe::CookedMeat => tr("Carne asada", "Roast meat"),
+            Recipe::BerryBowl => tr("Bowl de bayas", "Berry bowl"),
             Recipe::Coal => tr("Carbón x2", "Coal x2"),
             Recipe::Axe => tr("Hacha", "Axe"),
             Recipe::Pickaxe => tr("Pico", "Pickaxe"),
@@ -61,7 +69,9 @@ impl Recipe {
     fn cost(self) -> &'static [(Item, u32)] {
         match self {
             Recipe::Campfire => &[(Item::Wood, 10)],
-            Recipe::CoalCampfire => &[(Item::Coal, 4)],
+            Recipe::Chest => &[(Item::Wood, 10)],
+            Recipe::CookedMeat => &[(Item::Meat, 1)],
+            Recipe::BerryBowl => &[(Item::Berries, 5)],
             Recipe::Coal => &[(Item::Wood, 4)],
             Recipe::Axe | Recipe::Pickaxe => &[(Item::Wood, 4), (Item::Stone, 3)],
             Recipe::Shelter => &[(Item::Wood, 20), (Item::Stone, 3)],
@@ -73,9 +83,10 @@ impl Recipe {
 
     fn minutes(self) -> u32 {
         match self {
-            Recipe::Campfire | Recipe::CoalCampfire => 5,
+            Recipe::Campfire => 5,
             Recipe::Coal | Recipe::Axe | Recipe::Pickaxe | Recipe::Bow => 30,
-            Recipe::Arrows => 15,
+            Recipe::Arrows | Recipe::CookedMeat | Recipe::BerryBowl => 15,
+            Recipe::Chest => 30,
             Recipe::Coat => 60,
             Recipe::Shelter => 2 * 60,
         }
@@ -84,7 +95,8 @@ impl Recipe {
     /// Lo que se levanta en la casilla de enfrente, si levanta algo.
     fn structure(self) -> Option<Obstacle> {
         match self {
-            Recipe::Campfire | Recipe::CoalCampfire => Some(Obstacle::Campfire),
+            Recipe::Campfire => Some(Obstacle::Campfire),
+            Recipe::Chest => Some(Obstacle::Chest),
             Recipe::Shelter => Some(Obstacle::Shelter),
             _ => None,
         }
@@ -111,6 +123,12 @@ struct Fire {
     until: u32,
 }
 
+impl Fire {
+    fn burns(&self, minute: u32) -> bool {
+        (self.from..self.until).contains(&minute)
+    }
+}
+
 /// Fogatas encendidas.
 #[derive(Resource, Default, serde::Serialize, serde::Deserialize, Clone)]
 pub struct Fires(Vec<Fire>);
@@ -128,9 +146,21 @@ impl Fires {
     pub fn warms(&self, pos: GridPos, minute: u32) -> bool {
         self.0.iter().any(|fire| {
             let (dx, dy) = (fire.pos.x - pos.x, fire.pos.y - pos.y);
-            (fire.from..fire.until).contains(&minute)
-                && dx * dx + dy * dy <= WARMTH_RADIUS * WARMTH_RADIUS
+            fire.burns(minute) && dx * dx + dy * dy <= WARMTH_RADIUS * WARMTH_RADIUS
         })
+    }
+
+    /// Si la fogata de esa casilla está encendida.
+    pub fn lit(&self, pos: GridPos, minute: u32) -> bool {
+        self.0.iter().any(|f| f.pos == pos && f.burns(minute))
+    }
+
+    /// Casillas de las fogatas encendidas.
+    pub fn burning(&self, minute: u32) -> impl Iterator<Item = GridPos> + '_ {
+        self.0
+            .iter()
+            .filter(move |f| f.burns(minute))
+            .map(|f| f.pos)
     }
 }
 
@@ -169,7 +199,7 @@ fn craft(
     mut mode: ResMut<Mode>,
     mut grid: ResMut<Grid>,
     mut inventory: ResMut<Inventory>,
-    mut fires: ResMut<Fires>,
+    fires: Res<Fires>,
     animals: Res<Animals>,
     mut camp: ResMut<Camp>,
     players: Query<(&GridPos, &Facing), With<Player>>,
@@ -179,9 +209,29 @@ fn craft(
     for &action in actions.read() {
         match (*mode, action) {
             (Mode::Playing, MenuAction::Craft) if !open.0 => *mode = Mode::Crafting,
-            (Mode::Crafting, MenuAction::Craft | MenuAction::Cancel) => *mode = Mode::Playing,
-            (Mode::Crafting, MenuAction::Number(number)) => {
-                let Some(&recipe) = Recipe::ALL.get(number as usize - 1) else {
+            (Mode::Playing, MenuAction::Cook) if !open.0 => {
+                let by_fire = players
+                    .single()
+                    .is_ok_and(|(&pos, _)| fires.warms(pos, clock.minutes()));
+                if by_fire {
+                    *mode = Mode::Cooking;
+                } else {
+                    let message = tr(
+                        "Necesitas estar junto a una fogata encendida",
+                        "You need to be by a lit campfire",
+                    );
+                    feedback.write(Feedback(message.into()));
+                }
+            }
+            (Mode::Crafting, MenuAction::Craft | MenuAction::Cancel)
+            | (Mode::Cooking, MenuAction::Cook | MenuAction::Cancel) => *mode = Mode::Playing,
+            (Mode::Crafting | Mode::Cooking, MenuAction::Number(number)) => {
+                let recipes: &[Recipe] = if *mode == Mode::Cooking {
+                    &Recipe::COOKING
+                } else {
+                    &Recipe::ALL
+                };
+                let Some(&recipe) = recipes.get(number as usize - 1) else {
                     continue;
                 };
                 *mode = Mode::Playing;
@@ -224,6 +274,12 @@ fn craft(
                     Recipe::Pickaxe => inventory.pickaxe = true,
                     Recipe::Bow => inventory.bow = true,
                     Recipe::Coat => inventory.coat = true,
+                    Recipe::CookedMeat => {
+                        inventory.add(Item::CookedMeat, 1);
+                    }
+                    Recipe::BerryBowl => {
+                        inventory.add(Item::BerryBowl, 1);
+                    }
                     Recipe::Arrows => {
                         inventory.add(Item::Arrow, 5);
                     }
@@ -240,9 +296,8 @@ fn craft(
                     if structure == Obstacle::Shelter {
                         camp.add_shelter(target);
                     }
-                    if structure == Obstacle::Campfire {
-                        // Arde desde que se termina de encender.
-                        fires.light(target, clock.minutes() + minutes);
+                    if structure == Obstacle::Chest {
+                        camp.add_chest(target);
                     }
                 }
                 time_spent.write(TimeSpent(minutes));
@@ -257,24 +312,12 @@ fn craft(
     }
 }
 
-/// Las fogatas consumidas desaparecen del mapa.
-fn burn_out(clock: Res<GameClock>, mut fires: ResMut<Fires>, mut grid: ResMut<Grid>) {
-    if !clock.is_changed() {
-        return;
-    }
+/// Olvida los fuegos consumidos; la fogata se queda, apagada.
+fn burn_out(clock: Res<GameClock>, mut fires: ResMut<Fires>) {
     let now = clock.minutes();
-    for fire in fires.0.iter().filter(|fire| fire.until <= now) {
-        if let Some(tile) = grid.tile(fire.pos) {
-            grid.set(
-                fire.pos,
-                Tile {
-                    obstacle: None,
-                    ..tile
-                },
-            );
-        }
+    if fires.0.iter().any(|fire| fire.until <= now) {
+        fires.0.retain(|fire| fire.until > now);
     }
-    fires.0.retain(|fire| fire.until > now);
 }
 
 #[cfg(test)]
@@ -316,24 +359,31 @@ mod tests {
     }
 
     #[test]
-    fn a_campfire_appears_in_front_and_warms_for_twelve_hours() {
+    fn a_campfire_is_built_unlit() {
         let mut app = app_with(&[(Item::Wood, 12)]);
         choose(&mut app, 1);
         assert_eq!(built(&app), Some(Obstacle::Campfire));
         assert_eq!(app.world().resource::<Inventory>().count(Item::Wood), 2);
-        let start = GameClock::default().minutes() + 10;
         let fires = app.world().resource::<Fires>();
-        let near = GridPos { x: 1, y: 0 };
-        assert!(!fires.warms(near, start - 10));
-        assert!(fires.warms(near, start));
-        assert!(!fires.warms(near, start + BURN_MINUTES));
-        assert!(!fires.warms(GridPos { x: 2, y: 0 }, start));
+        assert!(!fires.lit(TARGET, GameClock::default().minutes() + 5));
+    }
 
-        app.world_mut()
-            .resource_mut::<GameClock>()
-            .advance(BURN_MINUTES + 10);
-        app.update();
-        assert_eq!(built(&app), None);
+    #[test]
+    fn a_fire_warms_four_tiles_for_twelve_hours() {
+        let mut fires = Fires::default();
+        fires.light(TARGET, 100);
+        let edge = GridPos {
+            x: TARGET.x + 4,
+            y: TARGET.y,
+        };
+        assert!(!fires.warms(edge, 99));
+        assert!(fires.warms(edge, 100));
+        assert!(!fires.warms(edge, 100 + BURN_MINUTES));
+        let far = GridPos {
+            x: TARGET.x + 5,
+            y: TARGET.y,
+        };
+        assert!(!fires.warms(far, 100));
     }
 
     #[test]
@@ -348,9 +398,9 @@ mod tests {
     #[test]
     fn wood_turns_into_coal_and_tools_are_made_once() {
         let mut app = app_with(&[(Item::Wood, 12), (Item::Stone, 6)]);
-        choose(&mut app, 3);
         choose(&mut app, 4);
-        choose(&mut app, 4);
+        choose(&mut app, 5);
+        choose(&mut app, 5);
         let inventory = app.world().resource::<Inventory>();
         assert_eq!(inventory.count(Item::Coal), 2);
         assert!(inventory.axe);
@@ -361,7 +411,7 @@ mod tests {
     #[test]
     fn a_shelter_can_be_entered() {
         let mut app = app_with(&[(Item::Wood, 20), (Item::Stone, 3)]);
-        choose(&mut app, 6);
+        choose(&mut app, 3);
         assert_eq!(built(&app), Some(Obstacle::Shelter));
         assert!(app.world().resource::<Grid>().is_walkable(TARGET));
     }

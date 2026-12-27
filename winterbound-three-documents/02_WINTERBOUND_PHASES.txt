@@ -203,6 +203,11 @@ plataformas aprobadas.
 - [x] Dormir con frío dentro de una choza con fogata, viendo la temperatura
   prevista.
 - [x] Temperatura en grados (37.0 a 33.0) y daño doble en el mínimo.
+- [x] Tanda A: fogata fija encendida/apagada con alcance 4, comida en la
+  fogata, cofre, cocina de carne y bayas, hambre de aldeanos, sin asaltos
+  los días 1 a 3.
+- [ ] Tanda B: hielo, caña, peces y pescado asado.
+- [ ] Tanda C: valla, puesto de vigilancia, mochila, trampas y osos.
 
 ============================================================ REGLA DE
 CIERRE DE FASE

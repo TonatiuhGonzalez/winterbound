@@ -518,5 +518,22 @@ Resultado / evidencia: en macOS, `cargo test` (49 pruebas) y `cargo clippy`
 correctos; dormir junto al fuego y la temperatura prevista comprobados en
 Chrome. Pendientes: que el usuario lo pruebe; probar en Windows.
 
+Fecha: 2026-12-26 Fase: Mejoras posteriores a Fase 9 (tanda A) Cambio de
+estado: sin cambio Resumen: Fogata fija, comida nocturna con resumen,
+cofre, cocina (C), hambre de aldeanos igual a la del jugador y sin asaltos
+los tres primeros días. Decisiones de las tandas A, B y C registradas en
+01_WINTERBOUND_MASTER_SPEC.txt (bloque "Aldea, fogata y comida" y
+siguientes). Interpretaciones a revisar: se enciende con carbón si hay 2 y
+si no con 5 de madera, siempre del inventario; por decisión del usuario, en 100 no se
+gasta comida y por debajo se come hasta llenarse aunque se desperdicie; los aldeanos por su
+cuenta comen del cofre aunque estén lejos de él; el cofre tarda 30 min y
+cocinar 15; "recolectado" es lo que produjeron los aldeanos desde la última
+comida; el vigilante duerme de día a salvo del frío. Las partidas anteriores
+no son compatibles. Resultado / evidencia: en macOS, `cargo test` (52
+pruebas) y `cargo clippy` correctos; en Chrome se comprobaron encender,
+cocinar, comer y el aviso de una comida por noche. Pendientes: que el
+usuario lo pruebe; tandas B y C; detalles de puesto de vigilancia y robo de
+los osos; probar en Windows.
+
 Fecha: Fase: Cambio de estado: Resumen: Resultado / evidencia:
 Pendientes:

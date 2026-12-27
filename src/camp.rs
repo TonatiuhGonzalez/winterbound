@@ -4,10 +4,11 @@ use crate::i18n::tr;
 use bevy::prelude::*;
 
 use crate::animals::{Animals, AnimalsSystems};
-use crate::crafting::Fires;
+use crate::clock::{GameClock, TimeSpent};
+use crate::crafting::{Fires, WARMTH_RADIUS};
 use crate::gathering::{Feedback, GatheringSystems};
 use crate::grid::{Biome, Direction, Grid, GridPos, Obstacle, Tile};
-use crate::input::{GatherAction, MenuAction};
+use crate::input::{GatherAction, MenuAction, RestartAction};
 use crate::inventory::{Inventory, InventoryOpen, Item};
 use crate::movement::{Facing, MovementSystems, Player};
 use crate::sound::Sfx;
@@ -24,6 +25,16 @@ const VILLAGE_APART: i32 = 60;
 
 /// Residentes por choza.
 const BEDS: usize = 2;
+/// Por su cuenta comen solo por debajo de este hambre, hasta el otro.
+const HUNGRY: u32 = 20;
+const ENOUGH: u32 = 50;
+/// Cuánto se enciende: 5 minutos, con madera o con carbón.
+const LIGHT_MINUTES: u32 = 5;
+const LIGHT_WOOD: u32 = 5;
+const LIGHT_COAL: u32 = 2;
+/// Antes de este día no hay asaltos.
+const FIRST_RAID_DAY: u32 = 4;
+
 /// Trabajan de 06:00 a 21:00.
 const WORK_START: u32 = 6 * 60;
 const WORK_END: u32 = 21 * 60;
@@ -82,8 +93,13 @@ struct Village {
 pub struct Camp {
     shelters: Vec<GridPos>,
     residents: Vec<Resident>,
-    /// Almacén común de las chozas, en el orden de `Item::ALL`.
+    chests: Vec<GridPos>,
+    /// Contenido que comparten los cofres, en el orden de `Item::ALL`.
     store: [u32; Item::ALL.len()],
+    /// Lo producido por los aldeanos desde la última comida.
+    produced: [u32; Item::ALL.len()],
+    /// Noche de la última comida.
+    last_meal: Option<u32>,
     villages: Vec<Village>,
     /// Sucesos pendientes de avisar.
     #[serde(skip)]
@@ -98,6 +114,52 @@ fn distance_squared(a: GridPos, b: GridPos) -> i32 {
     let (dx, dy) = (a.x - b.x, a.y - b.y);
     dx * dx + dy * dy
 }
+
+fn is_night(minute: u32) -> bool {
+    !(6 * 60..18 * 60).contains(&(minute % (24 * 60)))
+}
+
+/// Número de la noche (de las 18:00 a las 06:00).
+fn night_of(minute: u32) -> u32 {
+    (minute + 6 * 60) / (24 * 60)
+}
+
+/// Al alcance de una fogata situada en `fire`.
+fn in_village(fire: GridPos, pos: GridPos) -> bool {
+    distance_squared(fire, pos) <= WARMTH_RADIUS * WARMTH_RADIUS
+}
+
+/// El siguiente alimento para quien le faltan `missing` puntos: el mayor que
+/// quepa o, si ninguno cabe, el menor, aunque se desperdicie parte.
+fn next_food(available: impl Fn(Item) -> u32, missing: u32) -> Option<Item> {
+    if missing == 0 {
+        return None;
+    }
+    let choices = Item::FOOD.into_iter().filter(|&item| available(item) > 0);
+    choices
+        .clone()
+        .filter(|item| item.food() <= missing)
+        .max_by_key(|item| item.food())
+        .or_else(|| choices.min_by_key(|item| item.food()))
+}
+
+/// "carne 2, bayas 5"
+fn listing(counts: &[u32; Item::ALL.len()]) -> String {
+    let parts: Vec<String> = Item::ALL
+        .iter()
+        .filter(|&&item| counts[item as usize] > 0)
+        .map(|&item| format!("{} {}", item.name(), counts[item as usize]))
+        .collect();
+    if parts.is_empty() {
+        tr("nada", "nothing").into()
+    } else {
+        parts.join(", ")
+    }
+}
+
+/// Texto del resumen de la última comida.
+#[derive(Resource, Default)]
+pub struct MealReport(pub String);
 
 fn put(grid: &mut Grid, pos: GridPos, obstacle: Option<Obstacle>) {
     if let Some(tile) = grid.tile(pos) {
@@ -186,13 +248,85 @@ impl Camp {
         self.shelters.push(pos);
     }
 
-    /// Chozas con alguien vigilando: los lobos no se acercan.
-    pub fn guarded(&self) -> Vec<GridPos> {
+    pub fn add_chest(&mut self, pos: GridPos) {
+        self.chests.push(pos);
+    }
+
+    /// Fogatas que de noche alejan a los lobos: las que tienen un aldeano
+    /// vigilante cerca.
+    pub fn guarded(&self, fires: &Fires, minute: u32) -> Vec<GridPos> {
+        if !is_night(minute) {
+            return Vec::new();
+        }
+        fires
+            .burning(minute)
+            .filter(|&fire| {
+                self.residents
+                    .iter()
+                    .any(|r| r.task == Task::Guard && in_village(fire, r.home))
+            })
+            .collect()
+    }
+
+    fn guards(&self) -> usize {
         self.residents
             .iter()
             .filter(|r| r.task == Task::Guard)
-            .map(|r| r.home)
-            .collect()
+            .count()
+    }
+
+    /// La comida junto a la fogata: el jugador y los aldeanos de la aldea
+    /// comen del cofre, si hay uno cerca, y después del inventario.
+    fn meal(&mut self, fire: GridPos, needs: &mut Needs, inventory: &mut Inventory) -> String {
+        let shared = self.chests.iter().any(|&c| in_village(fire, c));
+        let store = if shared {
+            self.store
+        } else {
+            [0; Item::ALL.len()]
+        };
+        let totals: [u32; Item::ALL.len()] =
+            std::array::from_fn(|i| store[i] + inventory.count(Item::ALL[i]));
+        let mut eaten = [0; Item::ALL.len()];
+
+        let mut diners: Vec<&mut Needs> = vec![needs];
+        diners.extend(
+            self.residents
+                .iter_mut()
+                .filter(|r| in_village(fire, r.home))
+                .map(|r| &mut r.needs),
+        );
+        let villagers = diners.len() - 1;
+        for diner in diners {
+            loop {
+                let available = |item: Item| {
+                    let stored = if shared { self.store[item as usize] } else { 0 };
+                    stored + inventory.count(item)
+                };
+                let Some(food) = next_food(available, 100 - diner.hunger()) else {
+                    break;
+                };
+                if shared && self.store[food as usize] > 0 {
+                    self.store[food as usize] -= 1;
+                } else {
+                    inventory.remove(food);
+                }
+                eaten[food as usize] += 1;
+                diner.eat(food.food());
+            }
+        }
+
+        let produced = std::mem::replace(&mut self.produced, [0; Item::ALL.len()]);
+        format!(
+            "{}\n\n{}: {villagers}\n{}: {}\n{}: {}\n{}: {}",
+            tr("Hora de comer", "Time to eat"),
+            tr("Aldeanos en la mesa", "Villagers at the table"),
+            tr("Recolectado por ellos", "Gathered by them"),
+            listing(&produced),
+            tr("Recursos totales", "Total resources"),
+            listing(&totals),
+            tr("Se consume", "Eaten now"),
+            listing(&eaten),
+        )
     }
 
     fn free_shelter(&self) -> Option<GridPos> {
@@ -222,33 +356,41 @@ impl Camp {
         let time = minute % (24 * 60);
         let night = !(6 * 60..18 * 60).contains(&time);
         let working = (WORK_START..WORK_END).contains(&time);
-        let meat = Item::Meat as usize;
-        let berries = Item::Berries as usize;
+        let has_chest = !self.chests.is_empty();
 
         for resident in &mut self.residents {
             let exposure = if fires.warms(resident.home, minute) {
                 Exposure::Warm
-            } else if working {
+            } else if working && resident.task != Task::Guard {
                 Exposure::Open
             } else {
+                // El vigilante duerme de día; de noche no se aleja.
                 Exposure::Sheltered
             };
             resident.needs.step(night, exposure, 0);
-            if self.store[meat] > 0 && resident.needs.hunger() <= 75 {
-                resident.needs.eat(25);
-                self.store[meat] -= 1;
-            } else if self.store[berries] > 0 && resident.needs.hunger() <= 95 {
-                resident.needs.eat(5);
-                self.store[berries] -= 1;
+            if resident.needs.hunger() < HUNGRY {
+                while resident.needs.hunger() < ENOUGH {
+                    let store = &self.store;
+                    let Some(food) =
+                        next_food(|i| store[i as usize], ENOUGH - resident.needs.hunger())
+                    else {
+                        break;
+                    };
+                    self.store[food as usize] -= 1;
+                    resident.needs.eat(food.food());
+                }
             }
-            if working && matches!(resident.task, Task::Gather | Task::Hunt) {
+            let gathering = matches!(resident.task, Task::Gather | Task::Hunt);
+            if has_chest && working && gathering {
                 resident.worked += STEP_MINUTES;
                 if resident.worked >= BATCH {
                     resident.worked = 0;
-                    match resident.task {
-                        Task::Gather => self.store[Item::Wood as usize] += 5,
-                        _ => self.store[meat] += 1,
-                    }
+                    let (item, quantity) = match resident.task {
+                        Task::Gather => (Item::Wood, 5),
+                        _ => (Item::Meat, 1),
+                    };
+                    self.store[item as usize] += quantity;
+                    self.produced[item as usize] += quantity;
                 }
             }
         }
@@ -263,6 +405,7 @@ impl Camp {
             animals.end_raid();
         }
         if time == RAID_MINUTE
+            && minute / (24 * 60) + 1 >= FIRST_RAID_DAY
             && !self.shelters.is_empty()
             && self.roll().is_multiple_of(RAID_CHANCE)
         {
@@ -271,7 +414,7 @@ impl Camp {
     }
 
     fn raid(&mut self, grid: &Grid, animals: &mut Animals, player: GridPos) {
-        let guards = self.guarded().len();
+        let guards = self.guards();
         let left = RAIDERS.saturating_sub(guards);
         if left == 0 {
             self.news.push(
@@ -311,7 +454,7 @@ impl Camp {
             self.news
                 .push(tr("¡Asaltan tu choza!", "Your shelter is under attack!").into());
             self.alarm = true;
-        } else {
+        } else if !self.chests.is_empty() {
             for count in &mut self.store {
                 *count -= *count / 2;
             }
@@ -341,31 +484,6 @@ impl Camp {
                 None => format!("{slot}. {}", tr("(cama libre)", "(free bed)")),
             });
         }
-        let stored: Vec<String> = Item::ALL
-            .iter()
-            .filter(|&&item| self.store[item as usize] > 0)
-            .map(|&item| format!("{} {}", item.name(), self.store[item as usize]))
-            .collect();
-        lines.push(String::new());
-        lines.push(if stored.is_empty() {
-            tr("Almacén: vacío", "Store: empty").into()
-        } else {
-            format!("{}: {}", tr("Almacén", "Store"), stored.join(", "))
-        });
-        lines.push(
-            tr(
-                "3. Guardar comida    4. Guardar materiales",
-                "3. Store food       4. Store materials",
-            )
-            .into(),
-        );
-        lines.push(
-            tr(
-                "5. Tomar comida      6. Tomar materiales",
-                "5. Take food        6. Take materials",
-            )
-            .into(),
-        );
         lines.push(String::new());
         lines.push(
             tr(
@@ -377,30 +495,35 @@ impl Camp {
         lines.join("\n")
     }
 
-    /// Ejecuta una opción del panel.
-    fn choose(&mut self, home: GridPos, number: u32, inventory: &mut Inventory) {
-        const FOOD: [Item; 2] = [Item::Meat, Item::Berries];
+    /// Texto del panel del cofre.
+    pub fn chest_panel(&self) -> String {
+        format!(
+            "{}\n\n{}\n\n{}\n{}\n\n{}",
+            tr("Cofre", "Chest"),
+            listing(&self.store),
+            tr(
+                "1. Guardar comida    2. Guardar materiales",
+                "1. Store food       2. Store materials"
+            ),
+            tr(
+                "3. Tomar comida      4. Tomar materiales",
+                "3. Take food        4. Take materials"
+            ),
+            tr("E o Esc: cerrar", "E or Esc: close"),
+        )
+    }
+
+    /// Guarda en el cofre o saca de él.
+    fn transfer(&mut self, number: u32, inventory: &mut Inventory) {
         const MATERIALS: [Item; 4] = [Item::Wood, Item::Stone, Item::Hide, Item::Coal];
         let items: &[Item] = match number {
-            3 | 5 => &FOOD,
-            4 | 6 => &MATERIALS,
-            1 | 2 => {
-                let resident = self
-                    .residents
-                    .iter_mut()
-                    .filter(|r| r.home == home)
-                    .nth(number as usize - 1);
-                if let Some(resident) = resident {
-                    resident.task = resident.task.next();
-                    resident.worked = 0;
-                }
-                return;
-            }
+            1 | 3 => &Item::FOOD,
+            2 | 4 => &MATERIALS,
             _ => return,
         };
         for &item in items {
             let stored = &mut self.store[item as usize];
-            if number <= 4 {
+            if number <= 2 {
                 let count = inventory.count(item);
                 inventory.take(item, count);
                 *stored += count;
@@ -410,6 +533,18 @@ impl Camp {
         }
     }
 
+    /// Cambia la tarea de quien ocupa esa cama.
+    fn next_task(&mut self, home: GridPos, slot: u32) {
+        let resident = self
+            .residents
+            .iter_mut()
+            .filter(|r| r.home == home)
+            .nth(slot as usize - 1);
+        if let Some(resident) = resident {
+            resident.task = resident.task.next();
+            resident.worked = 0;
+        }
+    }
     /// Alojar a la persona perdida, si hay cama y comida.
     fn recruit(&mut self, inventory: &mut Inventory) -> Result<(), &'static str> {
         let home = self.free_shelter().ok_or(tr(
@@ -427,7 +562,7 @@ impl Camp {
         self.residents.push(Resident {
             home,
             task: Task::Rest,
-            needs: Needs::survivor(),
+            needs: Needs::default(),
             worked: 0,
         });
         Ok(())
@@ -462,6 +597,12 @@ impl Plugin for CampPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Camp>()
             .init_resource::<Mode>()
+            .init_resource::<Needs>()
+            .init_resource::<Fires>()
+            .init_resource::<GameClock>()
+            .init_resource::<MealReport>()
+            .add_message::<TimeSpent>()
+            .add_message::<RestartAction>()
             .add_message::<Feedback>()
             .add_message::<Sfx>()
             .add_systems(
@@ -478,29 +619,64 @@ impl Plugin for CampPlugin {
     }
 }
 
-#[allow(clippy::too_many_arguments)] // parámetros de un sistema de Bevy
+#[allow(clippy::too_many_arguments, clippy::type_complexity)] // sistema de Bevy
 fn interact(
     mut presses: MessageReader<GatherAction>,
     mut menus: MessageReader<MenuAction>,
+    mut confirms: MessageReader<RestartAction>,
     open: Res<InventoryOpen>,
     animals: Res<Animals>,
+    clock: Res<GameClock>,
     mut mode: ResMut<Mode>,
     mut grid: ResMut<Grid>,
     mut camp: ResMut<Camp>,
+    mut fires: ResMut<Fires>,
+    mut needs: ResMut<Needs>,
+    mut report: ResMut<MealReport>,
     mut inventory: ResMut<Inventory>,
     players: Query<(&GridPos, &Facing), With<Player>>,
-    mut feedback: MessageWriter<Feedback>,
+    // Juntos porque Bevy admite 16 parámetros por sistema.
+    outputs: (
+        MessageWriter<TimeSpent>,
+        MessageWriter<Feedback>,
+        MessageWriter<Sfx>,
+    ),
 ) {
+    let (mut time_spent, mut feedback, mut sounds) = outputs;
     let pressed = presses.read().count() > 0;
-    if let Mode::Camp(home) = *mode {
-        for &action in menus.read() {
-            match action {
-                MenuAction::Cancel | MenuAction::Camp => *mode = Mode::Playing,
-                MenuAction::Number(number) => camp.choose(home, number, &mut inventory),
-                _ => {}
+    let confirmed = confirms.read().count() > 0;
+    let cancelled = |a: &MenuAction| *a == MenuAction::Cancel;
+    match *mode {
+        Mode::Camp(home) => {
+            for &action in menus.read() {
+                match action {
+                    MenuAction::Cancel | MenuAction::Camp => *mode = Mode::Playing,
+                    MenuAction::Number(slot @ 1..=2) => camp.next_task(home, slot),
+                    _ => {}
+                }
             }
+            return;
         }
-        return;
+        Mode::Chest => {
+            for &action in menus.read() {
+                match action {
+                    MenuAction::Cancel => *mode = Mode::Playing,
+                    MenuAction::Number(number) => camp.transfer(number, &mut inventory),
+                    _ => {}
+                }
+            }
+            if pressed {
+                *mode = Mode::Playing;
+            }
+            return;
+        }
+        Mode::Meal => {
+            if pressed || confirmed || menus.read().any(cancelled) {
+                *mode = Mode::Playing;
+            }
+            return;
+        }
+        _ => {}
     }
     let wants_panel = menus.read().any(|&a| a == MenuAction::Camp);
     if open.0 || *mode != Mode::Playing {
@@ -542,7 +718,44 @@ fn interact(
         return;
     }
     let obstacle_at = |p| grid.tile(p).and_then(|t| t.obstacle);
+    let now = clock.minutes();
     match obstacle_at(target) {
+        Some(Obstacle::Chest) => *mode = Mode::Chest,
+        Some(Obstacle::Campfire) if !fires.lit(target, now) => {
+            let fuel = [(Item::Coal, LIGHT_COAL), (Item::Wood, LIGHT_WOOD)]
+                .into_iter()
+                .find(|&(item, quantity)| inventory.count(item) >= quantity);
+            let message = if let Some((item, quantity)) = fuel {
+                inventory.take(item, quantity);
+                // Arde desde que se termina de encender.
+                fires.light(target, now + LIGHT_MINUTES);
+                time_spent.write(TimeSpent(LIGHT_MINUTES));
+                tr("Enciendes la fogata", "You light the campfire")
+            } else {
+                tr(
+                    "Para encenderla: 5 de madera o 2 de carbón",
+                    "To light it: 5 wood or 2 coal",
+                )
+            };
+            feedback.write(Feedback(message.into()));
+        }
+        Some(Obstacle::Campfire) => {
+            let problem = if !is_night(now) {
+                Some(tr("La comida es de noche", "Dinner is at night"))
+            } else if camp.last_meal == Some(night_of(now)) {
+                Some(tr("Ya comiste esta noche", "You already ate tonight"))
+            } else {
+                None
+            };
+            if let Some(problem) = problem {
+                feedback.write(Feedback(problem.into()));
+                return;
+            }
+            camp.last_meal = Some(night_of(now));
+            report.0 = camp.meal(target, &mut needs, &mut inventory);
+            sounds.write(Sfx::Eat);
+            *mode = Mode::Meal;
+        }
         Some(Obstacle::Person) => match camp.recruit(&mut inventory) {
             Ok(()) => {
                 put(&mut grid, target, None);
@@ -629,23 +842,75 @@ mod tests {
     }
 
     #[test]
-    fn six_hours_of_work_fill_the_store() {
+    fn six_hours_of_work_fill_the_chest_if_there_is_one() {
         let mut camp = camp_with(Task::Gather);
         run(&mut camp, 6 * 60, 6 * 60);
-        assert_eq!(camp.store[Item::Wood as usize], 5);
-        let mut camp = camp_with(Task::Hunt);
+        assert_eq!(camp.store[Item::Wood as usize], 0);
+        camp.add_chest(HOME);
         run(&mut camp, 6 * 60, 6 * 60);
-        assert_eq!(camp.store[Item::Meat as usize], 1);
+        assert_eq!(camp.store[Item::Wood as usize], 5);
     }
 
     #[test]
-    fn residents_survive_nights_but_starve_without_food() {
-        let mut camp = camp_with(Task::Gather);
-        run(&mut camp, 6 * 60, 24 * 60);
-        assert_eq!(camp.residents[0].needs.health(), 100);
-        assert_eq!(camp.residents[0].needs.hunger(), 75);
-        run(&mut camp, 6 * 60, 8 * 24 * 60);
-        assert!(camp.residents.is_empty());
+    fn residents_eat_below_20_up_to_50() {
+        let mut camp = camp_with(Task::Rest);
+        camp.store[Item::Meat as usize] = 10;
+        // Con 48 horas de hambre, bajan de 20 a las 38 h 40 min.
+        run(&mut camp, 6 * 60, 38 * 60);
+        assert_eq!(camp.store[Item::Meat as usize], 10);
+        run(&mut camp, 20 * 60, 60);
+        assert_eq!(camp.store[Item::Meat as usize], 7);
+        assert!(camp.residents[0].needs.hunger() >= ENOUGH);
+    }
+
+    #[test]
+    fn a_meal_feeds_everyone_from_the_chest_and_then_the_inventory() {
+        let mut camp = camp_with(Task::Rest);
+        camp.add_chest(HOME);
+        camp.store[Item::CookedMeat as usize] = 1;
+        let mut needs = Needs::default();
+        for _ in 0..24 * 12 {
+            needs.step(false, Exposure::Open, 0);
+            camp.residents[0].needs.step(false, Exposure::Open, 0);
+        }
+        let mut inventory = Inventory::default();
+        inventory.add(Item::CookedMeat, 5);
+        camp.meal(HOME, &mut needs, &mut inventory);
+        assert_eq!(
+            (needs.hunger(), camp.residents[0].needs.hunger()),
+            (100, 100)
+        );
+        assert_eq!(camp.store[Item::CookedMeat as usize], 0);
+        assert_eq!(inventory.count(Item::CookedMeat), 2);
+    }
+
+    #[test]
+    fn nobody_full_eats_and_the_rest_fill_up_even_if_it_is_wasted() {
+        let mut camp = Camp::default();
+        let mut needs = Needs::default();
+        let mut inventory = Inventory::default();
+        inventory.add(Item::CookedMeat, 2);
+        camp.meal(HOME, &mut needs, &mut inventory);
+        assert_eq!(inventory.count(Item::CookedMeat), 2);
+        for _ in 0..12 {
+            needs.step(false, Exposure::Open, 0);
+        }
+        camp.meal(HOME, &mut needs, &mut inventory);
+        assert_eq!(
+            (needs.hunger(), inventory.count(Item::CookedMeat)),
+            (100, 1)
+        );
+    }
+
+    #[test]
+    fn only_a_guard_makes_the_fire_keep_wolves_away() {
+        let mut fires = Fires::default();
+        fires.light(HOME, 0);
+        let mut camp = camp_with(Task::Rest);
+        assert!(camp.guarded(&fires, 0).is_empty());
+        camp.residents[0].task = Task::Guard;
+        assert_eq!(camp.guarded(&fires, 0), vec![HOME]);
+        assert!(camp.guarded(&fires, 8 * 60).is_empty());
     }
 
     #[test]
@@ -653,6 +918,7 @@ mod tests {
         let grid = Grid::filled(60, 60, Tile::PLAIN);
         let far = GridPos { x: 50, y: 50 };
         let mut camp = camp_with(Task::Rest);
+        camp.add_chest(HOME);
         camp.store[Item::Wood as usize] = 10;
         camp.raid(&grid, &mut Animals::default(), far);
         assert_eq!(camp.store[Item::Wood as usize], 5);

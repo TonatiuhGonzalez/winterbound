@@ -285,7 +285,7 @@ Valores de Fase 5 (CONFIRMADOS):
   despertar según las horas.
 - Durante el sueño siguen actuando frío y hambre; el personaje despierta si
   el frío empieza a hacer daño y no hay fuego que lo caliente.
-- Comer: con el panel de inventario abierto (I), tecla C; no gasta tiempo.
+- Comer: solo en la comida junto a la fogata (ver "Aldea, fogata y comida").
 - Muerte: pantalla con causa, tiempo sobrevivido y recursos; Enter empieza
   una partida nueva en otro mundo.
 
@@ -508,6 +508,55 @@ Decisiones de Fase 9 (CONFIRMADAS):
   morir y asalto.
 - Idiomas: español e inglés, con selector en el menú principal.
 - Sin tutorial.
+
+Aldea, fogata y comida (CONFIRMADO tras la Fase 9; sustituye a lo que
+contradiga más arriba):
+- Fogata: estructura fija (10 madera) con dos estados, encendida o apagada.
+  Con E se enciende gastando 5 madera o 2 carbón; arde 12 horas y se apaga.
+- Su alcance es de 4 casillas para calor y luz. Aleja a los lobos solo de
+  noche y solo si hay un aldeano vigilante de una choza en su alcance.
+- El vigilante duerme de día y sale de noche.
+- La aldea es la zona al alcance de una fogata encendida.
+- Comida: de noche, una vez por noche, con E sobre la fogata encendida.
+  Comen el jugador y los aldeanos de las chozas en su alcance, hasta
+  llenarse o hasta que se acabe la comida. Si hay un cofre en la aldea se
+  usa su contenido sin tener que sacarlo, y después el inventario. No gasta
+  tiempo. Se muestra un resumen (totales, recolectado, consumo y aldeanos)
+  que se cierra con una tecla. El jugador puede comer así aunque no tenga
+  aldeanos, y no puede comer desde el inventario.
+- Quien está en 100 no gasta comida. Quien está por debajo come hasta
+  llenarse, aunque parte del último alimento se desperdicie; lo mismo al
+  comer los aldeanos por su cuenta hasta 50.
+- Aldeanos: su hambre dura lo mismo que la del jugador (48 horas) y cada
+  alimento les recupera lo mismo. Por su cuenta comen solo si bajan de 20,
+  hasta 50, sacándolo del cofre.
+- Cofre: estructura (10 madera), sin límite de capacidad; todos los cofres
+  comparten contenido. Sustituye al almacén de la choza. Sin cofre los
+  aldeanos no producen.
+- Hambre que recupera: baya 5, bowl de bayas (5 bayas) 35, carne cruda 15,
+  carne asada 30, pescado crudo 10, pescado asado 25. Se cocina solo junto
+  a una fogata encendida; se puede comer crudo.
+- Asaltos: no hay ninguno los días 1 a 3. Las aldeas enemigas existen desde
+  el principio.
+
+Pesca (CONFIRMADO, por implementar):
+- Con el pico se abre el agua congelada (2 golpes); el agujero se ve azul
+  oscuro, no se puede pisar y se vuelve a congelar a las 24 horas.
+- Caña de pescar: 4 madera, no se rompe. Cada intento dura 5 minutos con
+  25% de pescar; E pesca y Esc cancela. Los peces no se ven en el mapa.
+
+Estructuras, objetos y animales nuevos (CONFIRMADO, por implementar):
+- Valla: 3 madera; bloquea a animales y enemigos, el jugador puede
+  cruzarla. Un oso puede romper una casilla de valla.
+- Puesto de vigilancia: 15 madera; lanza flechas a los asaltantes y avisa a
+  los aldeanos para que salgan a defender. Detalles POR DEFINIR.
+- Mochila: 6 pieles; la capacidad sube de 50 a 80.
+- Trampas: 4 madera; se dejan en el suelo, cada 6 horas hay 25% de atrapar
+  una liebre y se recogen con E.
+- Osos: en bosque, muy escasos; atacan si ven al jugador a 3 casillas, 25 de
+  daño, aguantan 6 golpes, dan 6 de carne y 4 pieles. Pueden robar de la
+  aldea y no les ahuyentan el fuego ni el vigilante. Qué y cuánto roban POR
+  DEFINIR.
 
 ============================================================ 12.
 CARACTERÍSTICAS NO CONFIRMADAS / DECISIONES PENDIENTES

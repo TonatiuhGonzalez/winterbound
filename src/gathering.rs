@@ -108,7 +108,7 @@ fn gather(
     // Con las personas y los almacenes trata el campamento.
     if matches!(
         grid.tile(target).and_then(|t| t.obstacle),
-        Some(Obstacle::Person | Obstacle::EnemyStore)
+        Some(Obstacle::Person | Obstacle::EnemyStore | Obstacle::Campfire | Obstacle::Chest)
     ) {
         return;
     }

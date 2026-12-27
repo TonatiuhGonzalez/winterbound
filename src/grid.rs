@@ -57,6 +57,7 @@ pub enum Obstacle {
     Person,
     EnemyHut,
     EnemyStore,
+    Chest,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

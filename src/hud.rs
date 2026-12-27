@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::camp::Camp;
+use crate::camp::{Camp, MealReport};
 use crate::clock::{ClockSystems, GameClock};
 use crate::crafting::Fires;
 use crate::crafting::Recipe;
@@ -24,10 +24,10 @@ const FEEDBACK_SECONDS: f32 = 2.0;
 /// Ayuda fija de teclas al pie de la pantalla.
 fn controls() -> &'static str {
     tr(
-        "Flechas: moverse   E: recolectar/golpear/hablar   R: disparar   F: fabricar   Z: dormir   I: inventario   G: choza\n\
-         C: comer baya, V: carne (inventario)   1-9: elegir   Esc: cancelar o menú   Enter: menú al morir",
-        "Arrows: move   E: gather/hit/talk   R: shoot   F: craft   Z: sleep   I: inventory   G: shelter\n\
-         C: eat berry, V: meat (inventory)   1-9: choose   Esc: cancel or menu   Enter: menu when dead",
+        "Flechas: moverse   E: recolectar/golpear/usar   R: disparar   F: fabricar   Z: dormir   I: inventario   G: choza\n\
+         C: cocinar   1-9: elegir   Esc: cancelar o menú   Enter: menú al morir",
+        "Arrows: move   E: gather/hit/use   R: shoot   F: craft   Z: sleep   I: inventory   G: shelter\n\
+         C: cook   1-9: choose   Esc: cancel or menu   Enter: menu when dead",
     )
 }
 
@@ -116,7 +116,8 @@ fn spawn_hud(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
         FeedbackText(Timer::from_seconds(FEEDBACK_SECONDS, TimerMode::Once)),
         Text::default(),
         text_font(20.0),
-        corner(Val::Auto, px(60)),
+        // Por encima de la ayuda aunque esta ocupe tres líneas.
+        corner(Val::Auto, px(84)),
     ));
     commands.spawn((
         HelpText,
@@ -180,14 +181,7 @@ fn update_inventory(
         } else {
             Visibility::Hidden
         });
-        let summary = format!(
-            "{}\n\n{}",
-            inventory.summary(),
-            tr(
-                "C: comer baya   V: comer carne",
-                "C: eat berry   V: eat meat"
-            )
-        );
+        let summary = inventory.summary();
         if text.0 != summary {
             text.0 = summary;
         }
@@ -217,6 +211,7 @@ fn update_overlay(
     needs: Res<Needs>,
     inventory: Res<Inventory>,
     camp: Res<Camp>,
+    report: Res<MealReport>,
     session: Res<Session>,
     mut overlays: Query<(&mut Visibility, &mut BackgroundColor), With<Overlay>>,
     mut texts: Query<&mut Text, With<OverlayText>>,
@@ -229,6 +224,29 @@ fn update_overlay(
         Mode::Playing => (String::new(), 0.0),
         Mode::Menu => (session.menu(), 1.0),
         Mode::Camp(home) => (camp.panel(home), 0.85),
+        Mode::Chest => (camp.chest_panel(), 0.85),
+        Mode::Meal => (
+            format!(
+                "{}\n\n{}",
+                report.0,
+                tr("Enter, E o Esc: continuar", "Enter, E or Esc: continue")
+            ),
+            0.9,
+        ),
+        Mode::Cooking => {
+            let lines: Vec<String> = Recipe::COOKING
+                .iter()
+                .enumerate()
+                .map(|(i, recipe)| format!("{}. {}", i + 1, recipe.menu_line()))
+                .collect();
+            let content = format!(
+                "{}\n\n{}\n\n{}",
+                tr("Cocinar", "Cook"),
+                lines.join("\n"),
+                tr("C o Esc: cerrar", "C or Esc: close")
+            );
+            (content, 0.85)
+        }
         Mode::Crafting => {
             let lines: Vec<String> = Recipe::ALL
                 .iter()

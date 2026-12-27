@@ -17,7 +17,7 @@ use crate::survival::{Mode, Needs};
 use crate::worldgen::{world, PlayerStart};
 
 /// Hay que subirla si cambia el formato o la generación del mundo.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 #[derive(Serialize, Deserialize)]
 pub struct Save {

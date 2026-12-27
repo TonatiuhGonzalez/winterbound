@@ -9,10 +9,9 @@ use crate::clock::{ClockSystems, GameClock, TimeSpent};
 use crate::crafting::{CraftingSystems, Fires};
 use crate::gathering::{Feedback, GatheringSystems};
 use crate::grid::{Grid, GridPos, Obstacle};
-use crate::input::{EatAction, MenuAction};
-use crate::inventory::{Inventory, InventoryOpen, Item};
+use crate::input::MenuAction;
+use crate::inventory::{Inventory, InventoryOpen};
 use crate::movement::Player;
-use crate::sound::Sfx;
 
 /// Salud y hambre se guardan en fracciones de punto para que las tasas por
 /// cada turno sean números enteros.
@@ -39,8 +38,6 @@ const HUNGER_STEP: u32 = FULL / (48 * STEPS_PER_HOUR);
 /// 5 de salud por hora.
 const STARVE_DAMAGE: u32 = 5 * POINT / STEPS_PER_HOUR;
 const RECOVERY: u32 = 5 * POINT / STEPS_PER_HOUR;
-const BERRY_FOOD: u32 = 5 * POINT;
-const MEAT_FOOD: u32 = 25 * POINT;
 /// Horas que se pueden elegir al dormir.
 pub const MAX_SLEEP_HOURS: u32 = 9;
 
@@ -95,8 +92,6 @@ pub struct Needs {
     hunger: u32,
     /// Minutos sobrevividos en esta partida.
     lived: u32,
-    /// Cuánto baja el hambre en cada turno.
-    hunger_step: u32,
     death: Option<Cause>,
 }
 
@@ -107,7 +102,6 @@ impl Default for Needs {
             temperature: WARMEST,
             hunger: FULL,
             lived: 0,
-            hunger_step: HUNGER_STEP,
             death: None,
         }
     }
@@ -152,14 +146,6 @@ fn points(value: u32) -> u32 {
 }
 
 impl Needs {
-    /// Necesidades de un reclutado: su hambre baja a la mitad de velocidad.
-    pub fn survivor() -> Self {
-        Self {
-            hunger_step: HUNGER_STEP / 2,
-            ..default()
-        }
-    }
-
     pub fn death(self) -> Option<Cause> {
         self.death
     }
@@ -223,7 +209,7 @@ impl Needs {
             Exposure::Coated if night => colder(TEMPERATURE_STEP / 2),
             Exposure::Open | Exposure::Coated => warmer,
         };
-        self.hunger = self.hunger.saturating_sub(self.hunger_step);
+        self.hunger = self.hunger.saturating_sub(HUNGER_STEP);
 
         let cold = self.is_cold();
         let starving = self.hunger == 0;
@@ -295,6 +281,12 @@ pub enum Mode {
     Menu,
     ChoosingSleep,
     Crafting,
+    /// Lista de comidas que se cocinan.
+    Cooking,
+    /// Contenido del cofre.
+    Chest,
+    /// Resumen de la comida.
+    Meal,
     /// Panel de la choza situada en esa casilla.
     Camp(GridPos),
     Dead(Cause),
@@ -310,13 +302,12 @@ impl Plugin for SurvivalPlugin {
         app.init_resource::<Needs>()
             .init_resource::<Mode>()
             .add_message::<TimeSpent>()
-            .add_message::<Sfx>()
             .add_message::<Feedback>()
             .init_resource::<Camp>()
             .init_resource::<Fires>()
             .add_systems(
                 Update,
-                (sleep, eat, apply_time)
+                (sleep, apply_time)
                     .chain()
                     .in_set(SurvivalSystems)
                     .after(GatheringSystems)
@@ -346,7 +337,7 @@ fn apply_time(
     let mut at = *clock;
     for &TimeSpent(minutes) in spent.read() {
         needs.pass(at, minutes, |minute| {
-            let harm = animals.turn(&grid, &fires, &camp.guarded(), pos, minute);
+            let harm = animals.turn(&grid, &camp.guarded(&fires, minute), pos);
             camp.turn(minute, &grid, &fires, &mut animals, pos);
             (exposure(&grid, &fires, inventory.coat, pos, minute), harm)
         });
@@ -394,7 +385,7 @@ fn sleep(
                     continue;
                 };
                 let rest = needs.sleep(&mut clock, hours, |minute| {
-                    let harm = animals.turn(&grid, &fires, &camp.guarded(), pos, minute);
+                    let harm = animals.turn(&grid, &camp.guarded(&fires, minute), pos);
                     camp.turn(minute, &grid, &fires, &mut animals, pos);
                     (exposure(&grid, &fires, inventory.coat, pos, minute), harm)
                 });
@@ -416,47 +407,6 @@ fn sleep(
             _ => {}
         }
     }
-}
-
-/// Solo con el inventario abierto; no gasta tiempo.
-fn eat(
-    mut actions: MessageReader<EatAction>,
-    open: Res<InventoryOpen>,
-    mode: Res<Mode>,
-    mut needs: ResMut<Needs>,
-    mut inventory: ResMut<Inventory>,
-    mut feedback: MessageWriter<Feedback>,
-    mut sounds: MessageWriter<Sfx>,
-) {
-    let Some(&EatAction(food)) = actions.read().last() else {
-        return;
-    };
-    if !open.0 || *mode != Mode::Playing {
-        return;
-    }
-    let (value, eaten, missing) = if food == Item::Meat {
-        (
-            MEAT_FOOD,
-            tr("Comiste carne", "You ate meat"),
-            tr("No tienes carne", "You have no meat"),
-        )
-    } else {
-        (
-            BERRY_FOOD,
-            tr("Comiste una baya", "You ate a berry"),
-            tr("No tienes bayas", "You have no berries"),
-        )
-    };
-    let message = if needs.hunger >= FULL {
-        tr("No tienes hambre", "You are not hungry")
-    } else if inventory.remove(food) {
-        needs.hunger = (needs.hunger + value).min(FULL);
-        sounds.write(Sfx::Eat);
-        eaten
-    } else {
-        missing
-    };
-    feedback.write(Feedback(message.into()));
 }
 
 #[cfg(test)]

@@ -12,7 +12,9 @@ las incluye al compilar; lo que no tenga imagen se dibuja con un color plano.
 | `tree.png` | Árbol |
 | `rock.png` | Roca |
 | `bush.png` | Arbusto de bayas |
-| `campfire.png` | Fogata |
+| `campfire.png` | Fogata encendida |
+| `campfire_off.png` | Fogata apagada |
+| `chest.png` | Cofre |
 | `shelter.png` | Choza |
 | `person.png` | Persona perdida |
 | `enemy_hut.png` | Choza enemiga |

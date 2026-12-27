@@ -183,16 +183,14 @@ impl Animals {
     }
 
     /// Un turno de 5 minutos. Devuelve el daño que recibe el jugador.
-    pub fn turn(
-        &mut self,
-        grid: &Grid,
-        fires: &Fires,
-        guarded: &[GridPos],
-        player: GridPos,
-        minute: u32,
-    ) -> u32 {
+    pub fn turn(&mut self, grid: &Grid, guarded: &[GridPos], player: GridPos) -> u32 {
         let sheltered = grid.tile(player).and_then(|t| t.obstacle) == Some(Obstacle::Shelter);
-        let protected = sheltered || fires.warms(player, minute);
+        let near_guard = |pos: GridPos| {
+            guarded
+                .iter()
+                .any(|&g| distance_squared(pos, g) <= GUARD_RADIUS * GUARD_RADIUS)
+        };
+        let protected = sheltered || near_guard(player);
         let mut harm = 0;
         for i in 0..self.all.len() {
             let mut animal = self.all[i];
@@ -208,16 +206,14 @@ impl Animals {
                 pos != player
                     && grid.tile(pos).is_some_and(|t| t.obstacle.is_none())
                     && !all.iter().any(|a| a.pos == pos)
-                    // El lobo no entra en la luz; si ya está dentro, sale.
-                    && !(wolf && !fires.warms(animal.pos, minute) && fires.warms(pos, minute))
                     && !(wolf
                         && guarded.iter().any(|&g| {
                             distance_squared(pos, g) <= GUARD_RADIUS * GUARD_RADIUS
                                 && distance_squared(pos, g) < distance_squared(animal.pos, g)
                         }))
             };
-            // El lobo atrapado en la luz se aleja; si no, persigue.
-            let lit = wolf && fires.warms(animal.pos, minute);
+            // El lobo dentro de la zona vigilada se aleja; si no, persigue.
+            let lit = wolf && near_guard(animal.pos);
             let next = if raider {
                 // Persigue sin salir de su territorio; si pierde de vista, vuelve.
                 let goal = if seen { player } else { animal.home };
@@ -507,21 +503,15 @@ mod tests {
     #[test]
     fn a_wolf_closes_in_and_bites() {
         let (grid, mut animals) = with(Species::Wolf, 8);
-        let fires = Fires::default();
-        assert_eq!(animals.turn(&grid, &fires, &[], PLAYER, 0), 0);
+        assert_eq!(animals.turn(&grid, &[], PLAYER), 0);
         assert_eq!(animals.all[0].pos.x, 7);
-        assert_eq!(animals.turn(&grid, &fires, &[], PLAYER, 0), 10);
+        assert_eq!(animals.turn(&grid, &[], PLAYER), 10);
         assert_eq!(animals.all[0].pos.x, 6);
     }
 
     #[test]
-    fn fire_and_shelter_keep_the_wolf_off() {
-        let (mut grid, mut animals) = with(Species::Wolf, 6);
-        let mut fires = Fires::default();
-        fires.light(PLAYER, 0);
-        assert_eq!(animals.turn(&grid, &fires, &[], PLAYER, 0), 0);
-        assert!(animals.all[0].pos.x > 6);
-
+    fn the_shelter_keeps_the_wolf_off() {
+        let (mut grid, _) = with(Species::Wolf, 6);
         let (_, mut animals) = with(Species::Wolf, 6);
         grid.set(
             PLAYER,
@@ -530,14 +520,14 @@ mod tests {
                 ..Tile::PLAIN
             },
         );
-        assert_eq!(animals.turn(&grid, &Fires::default(), &[], PLAYER, 0), 0);
+        assert_eq!(animals.turn(&grid, &[], PLAYER), 0);
     }
 
     #[test]
     fn a_guard_keeps_the_wolf_away() {
         let (grid, mut animals) = with(Species::Wolf, 10);
         for _ in 0..5 {
-            animals.turn(&grid, &Fires::default(), &[PLAYER], PLAYER, 0);
+            animals.turn(&grid, &[PLAYER], PLAYER);
         }
         assert!(distance_squared(animals.all[0].pos, PLAYER) > 16);
     }
@@ -546,7 +536,7 @@ mod tests {
     fn prey_flees_at_half_speed() {
         let (grid, mut animals) = with(Species::Hare, 7);
         for _ in 0..2 {
-            animals.turn(&grid, &Fires::default(), &[], PLAYER, 0);
+            animals.turn(&grid, &[], PLAYER);
         }
         assert_eq!(distance_squared(animals.all[0].pos, PLAYER), 9);
     }

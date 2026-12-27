@@ -21,6 +21,9 @@ struct TileView(IVec2);
 #[derive(Component)]
 struct ObstacleView;
 
+/// Fogata apagada.
+const UNLIT_FIRE: Color = Color::srgb(0.22, 0.17, 0.15);
+
 fn obstacle_name(obstacle: Obstacle) -> &'static str {
     match obstacle {
         Obstacle::Tree => "tree",
@@ -31,6 +34,7 @@ fn obstacle_name(obstacle: Obstacle) -> &'static str {
         Obstacle::Person => "person",
         Obstacle::EnemyHut => "enemy_hut",
         Obstacle::EnemyStore => "enemy_store",
+        Obstacle::Chest => "chest",
     }
 }
 
@@ -65,6 +69,7 @@ fn tile_color(tile: Tile) -> Color {
         (Some(Obstacle::Rock), _) => Color::srgb(0.30, 0.30, 0.34),
         (Some(Obstacle::Bush), _) => Color::srgb(0.55, 0.22, 0.45),
         (Some(Obstacle::Campfire), _) => Color::srgb(1.0, 0.55, 0.05),
+        (Some(Obstacle::Chest), _) => Color::srgb(0.75, 0.60, 0.35),
         (Some(Obstacle::Shelter), _) => Color::srgb(0.45, 0.30, 0.18),
         (Some(Obstacle::Person), _) => Color::srgb(0.15, 0.45, 0.90),
         (Some(Obstacle::EnemyHut), _) => Color::srgb(0.32, 0.08, 0.08),
@@ -275,13 +280,26 @@ fn draw_visible_tiles(
             } else {
                 clock.brightness()
             };
-            let picture = tile.obstacle.and_then(|o| art.get(obstacle_name(o)));
+            let unlit =
+                tile.obstacle == Some(Obstacle::Campfire) && !fires.lit(pos, clock.minutes());
+            let picture = tile.obstacle.and_then(|o| {
+                art.get(if unlit {
+                    "campfire_off"
+                } else {
+                    obstacle_name(o)
+                })
+            });
             let ground = art.get(biome_name(tile.biome));
             // Con imagen del obstáculo, debajo se ve solo el terreno.
             let flat = tile_color(Tile {
                 obstacle: tile.obstacle.filter(|_| picture.is_none()),
                 ..tile
             });
+            let flat = if unlit && picture.is_none() {
+                UNLIT_FIRE
+            } else {
+                flat
+            };
             let covers = tile.obstacle.is_some() && picture.is_none();
             let (image, color, size) = match ground.filter(|_| !covers) {
                 Some(image) => (image, Color::WHITE, TILE_SIZE),

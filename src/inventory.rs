@@ -19,10 +19,12 @@ pub enum Item {
     Meat,
     Hide,
     Arrow,
+    CookedMeat,
+    BerryBowl,
 }
 
 impl Item {
-    pub const ALL: [Item; 7] = [
+    pub const ALL: [Item; 9] = [
         Item::Wood,
         Item::Stone,
         Item::Berries,
@@ -30,14 +32,31 @@ impl Item {
         Item::Meat,
         Item::Hide,
         Item::Arrow,
+        Item::CookedMeat,
+        Item::BerryBowl,
     ];
+
+    /// Lo que se puede comer.
+    pub const FOOD: [Item; 4] = [Item::Meat, Item::Berries, Item::CookedMeat, Item::BerryBowl];
+
+    /// Puntos de hambre que recupera.
+    pub fn food(self) -> u32 {
+        match self {
+            Item::Berries => 5,
+            Item::Meat => 15,
+            Item::CookedMeat => 30,
+            Item::BerryBowl => 35,
+            _ => 0,
+        }
+    }
 
     fn half_weight(self) -> u32 {
         match self {
             Item::Wood => 4,
             Item::Stone => 6,
             Item::Berries => 1,
-            Item::Coal | Item::Meat | Item::Hide => 2,
+            Item::Coal | Item::Meat | Item::Hide | Item::CookedMeat => 2,
+            Item::BerryBowl => 5,
             Item::Arrow => 1,
         }
     }
@@ -51,13 +70,15 @@ impl Item {
             Item::Meat => tr("carne", "meat"),
             Item::Hide => tr("piel", "hide"),
             Item::Arrow => tr("flechas", "arrows"),
+            Item::CookedMeat => tr("carne asada", "roast meat"),
+            Item::BerryBowl => tr("bowl de bayas", "berry bowl"),
         }
     }
 }
 
 #[derive(Resource, Default, serde::Serialize, serde::Deserialize, Clone)]
 pub struct Inventory {
-    counts: [u32; 7],
+    counts: [u32; Item::ALL.len()],
     /// Las herramientas no pesan ni se rompen.
     pub axe: bool,
     pub pickaxe: bool,
